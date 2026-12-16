@@ -6,6 +6,7 @@ import { validateEnv } from "./config/env.validation";
 import { SharedModule } from "./modules/shared/shared.module";
 import { HealthModule } from "./modules/health/health.module";
 import { IdentityModule } from "./modules/identity/identity.module";
+import { CatalogModule } from "./modules/catalog/catalog.module";
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { IdentityModule } from "./modules/identity/identity.module";
     SharedModule,
     HealthModule,
     IdentityModule,
+    CatalogModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
