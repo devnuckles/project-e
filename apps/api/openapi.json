@@ -1,0 +1,269 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/auth/staff/login": {
+      "post": {
+        "operationId": "IdentityController_staffLogin",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Step 1: password check",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/staff/login/totp": {
+      "post": {
+        "operationId": "IdentityController_staffLoginTotp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffLoginTotpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Step 2: TOTP (or backup code) check, issues tokens",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/staff/totp/enroll": {
+      "post": {
+        "operationId": "IdentityController_enroll",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Generate TOTP secret + backup codes for the authenticated staff account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/staff/totp/confirm": {
+      "post": {
+        "operationId": "IdentityController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmTotpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Confirm enrollment with one valid code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/customer/otp/request": {
+      "post": {
+        "operationId": "IdentityController_requestOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestCustomerOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Send a 6-digit OTP via SMS",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/customer/otp/verify": {
+      "post": {
+        "operationId": "IdentityController_verifyOtp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyCustomerOtpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Verify OTP, issues tokens",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "operationId": "IdentityController_refresh",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Rotate refresh token, issue new access token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "operationId": "IdentityController_signOut",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Revoke current refresh token",
+        "tags": [
+          "auth"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Queen's Export API",
+    "description": "Backend API for the Queen's Export storefront, admin panel and AI sales agent.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "StaffLoginDto": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "description": "Staff email or phone number",
+            "example": "owner@queensexport.com"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier",
+          "password"
+        ]
+      },
+      "StaffLoginTotpDto": {
+        "type": "object",
+        "properties": {
+          "pendingLoginToken": {
+            "type": "string",
+            "description": "pendingLoginToken returned by POST /auth/staff/login"
+          },
+          "code": {
+            "type": "string",
+            "description": "6-digit TOTP code, or a 10-digit backup code"
+          }
+        },
+        "required": [
+          "pendingLoginToken",
+          "code"
+        ]
+      },
+      "ConfirmTotpDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "6-digit TOTP code from the authenticator app"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "RequestCustomerOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "01712345678"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "VerifyCustomerOtpDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "example": "01712345678"
+          },
+          "code": {
+            "type": "string",
+            "description": "6-digit OTP code sent via SMS"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      }
+    }
+  }
+}

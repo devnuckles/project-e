@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+/**
+ * Fails fast on boot if required config is missing/malformed, instead of
+ * surfacing as a confusing runtime error on the first request that needs
+ * it (e.g. a login attempt discovering JWT_ACCESS_SECRET is unset).
+ */
+export const envSchema = z.object({
+  PORT: z.coerce.number().int().positive().default(4000),
+  DATABASE_URL: z.string().min(1),
+  REDIS_URL: z.string().optional(),
+  CORS_ALLOWED_ORIGINS: z.string().min(1),
+  JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
+  JWT_ACCESS_EXPIRES_IN: z.string().default("15m"),
+  STAFF_REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  CUSTOMER_REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(90),
+  CUSTOMER_OTP_TTL_MINUTES: z.coerce.number().int().positive().default(5),
+  TOTP_ISSUER: z.string().min(1).default("Queen's Export"),
+  TOTP_SECRET_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/i, "TOTP_SECRET_ENCRYPTION_KEY must be 32 random bytes as hex (64 chars)"),
+  OTP_CODE_HASH_SECRET: z.string().min(16),
+  LOGIN_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  LOGIN_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  TOTP_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  TOTP_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  OTP_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  OTP_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function validateEnv(config: Record<string, unknown>): Env {
+  const result = envSchema.safeParse(config);
+  if (!result.success) {
+    throw new Error(`Invalid environment configuration:\n${result.error.issues.map((i) => `- ${i.path.join(".")}: ${i.message}`).join("\n")}`);
+  }
+  return result.data;
+}

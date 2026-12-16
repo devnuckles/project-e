@@ -1,0 +1,169 @@
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { Request, Response } from "express";
+import { ConfirmTotpEnrollment } from "../application/confirm-totp-enrollment";
+import { EnrollTotp } from "../application/enroll-totp";
+import { Logout } from "../application/logout";
+import { RefreshSession } from "../application/refresh-session";
+import { RequestCustomerOtp } from "../application/request-customer-otp";
+import { StaffLoginPasswordStep } from "../application/staff-login-password-step";
+import { StaffLoginTotpStep } from "../application/staff-login-totp-step";
+import { VerifyCustomerOtp } from "../application/verify-customer-otp";
+import { RequestCustomerOtpDto, VerifyCustomerOtpDto } from "./dto/customer-otp.dto";
+import { StaffLoginDto, StaffLoginTotpDto } from "./dto/staff-login.dto";
+import { ConfirmTotpDto } from "./dto/totp.dto";
+import { clearSessionCookies, REFRESH_TOKEN_COOKIE, setSessionCookies } from "./cookies";
+import { CsrfGuard } from "./guards/csrf.guard";
+import { CurrentUser } from "./guards/current-user.decorator";
+import { JwtAuthGuard } from "./guards/jwt-auth.guard";
+import type { AccessTokenClaims } from "../domain/ports/token.service";
+
+@ApiTags("auth")
+@Controller("auth")
+export class IdentityController {
+  constructor(
+    private readonly staffLoginPasswordStep: StaffLoginPasswordStep,
+    private readonly staffLoginTotpStep: StaffLoginTotpStep,
+    private readonly enrollTotp: EnrollTotp,
+    private readonly confirmTotpEnrollment: ConfirmTotpEnrollment,
+    private readonly requestCustomerOtp: RequestCustomerOtp,
+    private readonly verifyCustomerOtp: VerifyCustomerOtp,
+    private readonly refreshSession: RefreshSession,
+    private readonly logout: Logout
+  ) {}
+
+  @Post("staff/login")
+  @ApiOperation({ summary: "Step 1: password check" })
+  async staffLogin(
+    @Body() dto: StaffLoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<{ status: string; pendingLoginToken?: string; accessToken?: string }> {
+    const result = await this.staffLoginPasswordStep.execute({
+      identifier: dto.identifier,
+      password: dto.password,
+      ip: clientIp(req),
+      userAgent: req.headers["user-agent"] ?? null,
+      now: new Date(),
+    });
+
+    if (result.status === "session_issued") {
+      setSessionCookies(res, result.refreshToken, result.refreshTokenExpiresAt);
+      return { status: result.status, accessToken: result.accessToken };
+    }
+    return result;
+  }
+
+  @Post("staff/login/totp")
+  @ApiOperation({ summary: "Step 2: TOTP (or backup code) check, issues tokens" })
+  async staffLoginTotp(
+    @Body() dto: StaffLoginTotpDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<{ accessToken: string; mustReenrollTotp: boolean }> {
+    const result = await this.staffLoginTotpStep.execute({
+      pendingLoginToken: dto.pendingLoginToken,
+      code: dto.code,
+      ip: clientIp(req),
+      userAgent: req.headers["user-agent"] ?? null,
+      now: new Date(),
+    });
+
+    setSessionCookies(res, result.refreshToken, result.refreshTokenExpiresAt);
+    return { accessToken: result.accessToken, mustReenrollTotp: result.mustReenrollTotp };
+  }
+
+  @Post("staff/totp/enroll")
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: "Generate TOTP secret + backup codes for the authenticated staff account" })
+  async enroll(
+    @CurrentUser() user: AccessTokenClaims
+  ): Promise<{ otpauthUri: string; backupCodes: readonly string[] }> {
+    return this.enrollTotp.execute({ staffAccountId: user.sub, accountLabel: user.sub });
+  }
+
+  @Post("staff/totp/confirm")
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Confirm enrollment with one valid code" })
+  async confirm(@CurrentUser() user: AccessTokenClaims, @Body() dto: ConfirmTotpDto): Promise<void> {
+    await this.confirmTotpEnrollment.execute({ staffAccountId: user.sub, code: dto.code });
+  }
+
+  @Post("customer/otp/request")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Send a 6-digit OTP via SMS" })
+  async requestOtp(@Body() dto: RequestCustomerOtpDto, @Req() req: Request): Promise<void> {
+    await this.requestCustomerOtp.execute({ phone: dto.phone, ip: clientIp(req), now: new Date() });
+  }
+
+  @Post("customer/otp/verify")
+  @ApiOperation({ summary: "Verify OTP, issues tokens" })
+  async verifyOtp(
+    @Body() dto: VerifyCustomerOtpDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<{ accessToken: string }> {
+    const result = await this.verifyCustomerOtp.execute({
+      phone: dto.phone,
+      code: dto.code,
+      ip: clientIp(req),
+      userAgent: req.headers["user-agent"] ?? null,
+      now: new Date(),
+    });
+    setSessionCookies(res, result.refreshToken, result.refreshTokenExpiresAt);
+    return { accessToken: result.accessToken };
+  }
+
+  @Post("refresh")
+  @UseGuards(CsrfGuard)
+  @ApiOperation({ summary: "Rotate refresh token, issue new access token" })
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<{ accessToken: string }> {
+    const refreshToken = readRefreshTokenCookie(req);
+    const result = await this.refreshSession.execute({
+      refreshToken,
+      ip: clientIp(req),
+      userAgent: req.headers["user-agent"] ?? null,
+      now: new Date(),
+    });
+    setSessionCookies(res, result.refreshToken, result.refreshTokenExpiresAt);
+    return { accessToken: result.accessToken };
+  }
+
+  @Post("logout")
+  @UseGuards(CsrfGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: "Revoke current refresh token" })
+  async signOut(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    const refreshToken = readRefreshTokenCookie(req, { optional: true });
+    if (refreshToken) {
+      await this.logout.execute({ refreshToken, now: new Date() });
+    }
+    clearSessionCookies(res);
+  }
+}
+
+function clientIp(req: Request): string {
+  return req.ip ?? req.socket.remoteAddress ?? "unknown";
+}
+
+function readRefreshTokenCookie(req: Request, opts: { optional: true }): string | undefined;
+function readRefreshTokenCookie(req: Request): string;
+function readRefreshTokenCookie(req: Request, opts?: { optional: true }): string | undefined {
+  const cookies = req.cookies as Record<string, string | undefined> | undefined;
+  const token = cookies?.[REFRESH_TOKEN_COOKIE];
+  if (!token && !opts?.optional) {
+    throw new UnauthorizedException("Missing refresh token.");
+  }
+  return token;
+}

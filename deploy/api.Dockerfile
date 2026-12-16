@@ -1,28 +1,35 @@
-# Backend API and workers (Node + TypeScript). Build from the repo root:
+# Backend API (NestJS, run on Bun). Build from the repo root:
 #   docker build -f deploy/api.Dockerfile -t queens-export-api .
-# Adjust the build output path and start command to match the TRD.
 # syntax=docker/dockerfile:1
-FROM node:22-alpine AS base
+FROM oven/bun:1-alpine AS base
+RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-FROM base AS deps
-COPY apps/api/package.json apps/api/package-lock.json ./
-RUN npm ci
-
-FROM deps AS build
-COPY apps/api/ .
-RUN npm run build && npm prune --omit=dev
+# See deploy/web.Dockerfile for why this needs the whole repo, not just
+# apps/api, to run `bun install` against the one workspace lockfile.
+# apps/api itself has no @queens-export/* workspace dependency, but the
+# lockfile still covers every member, so `bun install` still needs them
+# all present on disk to validate against.
+FROM base AS build
+COPY . .
+RUN bun install --frozen-lockfile
+WORKDIR /app/apps/api
+RUN bun run build
 
 FROM base AS run
 ENV NODE_ENV=production PORT=4000
 RUN addgroup -S app && adduser -S app -G app
+# Workspace node_modules is shared and not pruned per app at this stage —
+# the whole tree is still small (NestJS + a handful of deps) and this
+# project's low-cost-hosting goal is about VPS $/month, not image MB.
+# Revisit with `bun install --filter` pruning if that ever changes.
 COPY --from=build --chown=app:app /app/node_modules ./node_modules
-COPY --from=build --chown=app:app /app/dist ./dist
-COPY --from=build --chown=app:app /app/package.json ./package.json
-# If migrations are plain files, copy them too, for example:
-# COPY --from=build --chown=app:app /app/migrations ./migrations
+COPY --from=build --chown=app:app /app/apps/api/dist ./apps/api/dist
+COPY --from=build --chown=app:app /app/apps/api/package.json ./apps/api/package.json
+COPY --from=build --chown=app:app /app/apps/api/migrations ./apps/api/migrations
+WORKDIR /app/apps/api
 USER app
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO- http://127.0.0.1:4000/health >/dev/null || exit 1
-CMD ["node", "dist/server.js"]
+CMD ["bun", "dist/main.js"]

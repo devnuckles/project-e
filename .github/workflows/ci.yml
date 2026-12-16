@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   pull_request:
@@ -15,9 +15,26 @@ permissions:
 jobs:
   web:
     runs-on: ubuntu-latest
-    defaults:
-      run:
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      # One Bun workspace (apps/*, packages/*) shares one lockfile, so
+      # install runs at the repo root, not inside apps/web.
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
         working-directory: apps/web
+      - run: bun run lint
+        working-directory: apps/web
+      - run: bun test
+        working-directory: apps/web
+      - run: bun run build
+        working-directory: apps/web
+      - run: bun audit --omit=dev --audit-level=high
+
+  admin:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -25,16 +42,16 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+        working-directory: apps/admin
       - run: bun run lint
+        working-directory: apps/admin
       - run: bun test
+        working-directory: apps/admin
       - run: bun run build
-      - run: bun audit --omit=dev --audit-level=high
+        working-directory: apps/admin
 
   api:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/api
     services:
       postgres:
         image: postgres:16-alpine
@@ -48,20 +65,29 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://test:test@localhost:5432/test
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
+      TOTP_SECRET_ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+      OTP_CODE_HASH_SECRET: ci-test-otp-hash-secret
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/api/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run migrate
-      - run: npm test
-      - run: npm run build
-      - run: npm audit --omit=dev --audit-level=high
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+        working-directory: apps/api
+      - run: bun run lint
+        working-directory: apps/api
+      - run: bun run migrate
+        working-directory: apps/api
+      - run: bun test
+        working-directory: apps/api
+      - run: bun run build
+        working-directory: apps/api
+      - run: bun run docs:generate
+        working-directory: apps/api
+      - run: bun audit --omit=dev --audit-level=high
 
   secrets:
     runs-on: ubuntu-latest
@@ -74,7 +100,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   images:
-    needs: [web, api]
+    needs: [web, admin, api]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -86,6 +112,13 @@ jobs:
           push: false
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/admin.Dockerfile
+          push: false
+          cache-from: type=gha,scope=admin
+          cache-to: type=gha,mode=max,scope=admin
       - uses: docker/build-push-action@v6
         with:
           context: .

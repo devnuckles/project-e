@@ -1,0 +1,102 @@
+import { Module, type Provider } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { JwtModule } from "@nestjs/jwt";
+import { ConfirmTotpEnrollment } from "./application/confirm-totp-enrollment";
+import { EnrollTotp } from "./application/enroll-totp";
+import type { IdentityConfig } from "./application/identity-config";
+import { IssueSession } from "./application/issue-session";
+import { Logout } from "./application/logout";
+import { RefreshSession } from "./application/refresh-session";
+import { RequestCustomerOtp } from "./application/request-customer-otp";
+import { StaffLoginPasswordStep } from "./application/staff-login-password-step";
+import { StaffLoginTotpStep } from "./application/staff-login-totp-step";
+import { VerifyCustomerOtp } from "./application/verify-customer-otp";
+import { BunPasswordHasher } from "./infrastructure/bun-password-hasher";
+import { HmacSecretHasher } from "./infrastructure/hmac-secret-hasher";
+import { InMemoryRateLimiter } from "./infrastructure/in-memory-rate-limiter";
+import { LoggingSmsGateway } from "./infrastructure/logging-sms-gateway";
+import { NestJwtTokenService } from "./infrastructure/nest-jwt-token.service";
+import { OtplibTotpService } from "./infrastructure/otplib-totp.service";
+import { PgOtpCodeRepository } from "./infrastructure/pg-otp-code.repository";
+import { PgRefreshTokenRepository } from "./infrastructure/pg-refresh-token.repository";
+import { PgStaffAccountRepository } from "./infrastructure/pg-staff-account.repository";
+import { IDENTITY_TOKENS } from "./identity.tokens";
+import { IdentityController } from "./interface/identity.controller";
+import { JwtAuthGuard } from "./interface/guards/jwt-auth.guard";
+import { RolesGuard } from "./interface/guards/roles.guard";
+
+const identityConfigProvider: Provider = {
+  provide: IDENTITY_TOKENS.Config,
+  inject: [ConfigService],
+  useFactory: (config: ConfigService): IdentityConfig => ({
+    staffRefreshTtlDays: Number(config.get("STAFF_REFRESH_TOKEN_TTL_DAYS", "30")),
+    customerRefreshTtlDays: Number(config.get("CUSTOMER_REFRESH_TOKEN_TTL_DAYS", "90")),
+    otpTtlMinutes: Number(config.get("CUSTOMER_OTP_TTL_MINUTES", "5")),
+    loginRateLimit: {
+      perAccount: {
+        max: Number(config.get("LOGIN_RATE_LIMIT_MAX_ATTEMPTS", "5")),
+        windowSeconds: Number(config.get("LOGIN_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
+      },
+      perIp: {
+        max: Number(config.get("LOGIN_RATE_LIMIT_MAX_ATTEMPTS", "5")),
+        windowSeconds: Number(config.get("LOGIN_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
+      },
+    },
+    totpRateLimit: {
+      max: Number(config.get("TOTP_RATE_LIMIT_MAX_ATTEMPTS", "5")),
+      windowSeconds: Number(config.get("TOTP_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
+    },
+    otpRequestRateLimit: {
+      perPhone: {
+        max: Number(config.get("OTP_RATE_LIMIT_MAX_ATTEMPTS", "5")),
+        windowSeconds: Number(config.get("OTP_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
+      },
+      perIp: {
+        max: Number(config.get("OTP_RATE_LIMIT_MAX_ATTEMPTS", "5")),
+        windowSeconds: Number(config.get("OTP_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
+      },
+    },
+    otpVerifyRateLimit: {
+      max: Number(config.get("OTP_RATE_LIMIT_MAX_ATTEMPTS", "5")),
+      windowSeconds: Number(config.get("OTP_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
+    },
+  }),
+};
+
+/**
+ * Identity bounded context (specs/auth.md). Ports are bound to adapters
+ * here — nowhere else in the module imports a concrete infrastructure
+ * class directly, so swapping e.g. InMemoryRateLimiter for a Redis-backed
+ * one later touches only this file.
+ */
+@Module({
+  imports: [
+    JwtModule.register({}), // secrets/expiry are passed per-call by NestJwtTokenService
+  ],
+  controllers: [IdentityController],
+  providers: [
+    identityConfigProvider,
+    { provide: IDENTITY_TOKENS.StaffAccountRepository, useClass: PgStaffAccountRepository },
+    { provide: IDENTITY_TOKENS.RefreshTokenRepository, useClass: PgRefreshTokenRepository },
+    { provide: IDENTITY_TOKENS.OtpCodeRepository, useClass: PgOtpCodeRepository },
+    { provide: IDENTITY_TOKENS.PasswordHasher, useClass: BunPasswordHasher },
+    { provide: IDENTITY_TOKENS.SecretHasher, useClass: HmacSecretHasher },
+    { provide: IDENTITY_TOKENS.TotpService, useClass: OtplibTotpService },
+    { provide: IDENTITY_TOKENS.TokenService, useClass: NestJwtTokenService },
+    { provide: IDENTITY_TOKENS.SmsGateway, useClass: LoggingSmsGateway },
+    { provide: IDENTITY_TOKENS.RateLimiter, useClass: InMemoryRateLimiter },
+    IssueSession,
+    StaffLoginPasswordStep,
+    StaffLoginTotpStep,
+    EnrollTotp,
+    ConfirmTotpEnrollment,
+    RequestCustomerOtp,
+    VerifyCustomerOtp,
+    RefreshSession,
+    Logout,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
+  exports: [JwtAuthGuard, RolesGuard, IDENTITY_TOKENS.TokenService, IDENTITY_TOKENS.StaffAccountRepository],
+})
+export class IdentityModule {}

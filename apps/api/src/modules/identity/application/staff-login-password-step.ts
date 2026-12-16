@@ -1,0 +1,139 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { AUDIT_LOG_REPOSITORY } from "../../shared/audit-log.tokens";
+import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
+import { IDENTITY_TOKENS } from "../identity.tokens";
+import { AccountLockedError, InvalidCredentialsError } from "../domain/identity.errors";
+import type { PasswordHasher } from "../domain/ports/password-hasher";
+import type { RateLimiter } from "../domain/ports/rate-limiter";
+import type { StaffAccountRepository } from "../domain/ports/staff-account.repository";
+import type { TokenService } from "../domain/ports/token.service";
+import type { IdentityConfig } from "./identity-config";
+import { IssueSession } from "./issue-session";
+
+export interface StaffLoginPasswordStepInput {
+  readonly identifier: string;
+  readonly password: string;
+  readonly ip: string;
+  readonly userAgent: string | null;
+  readonly now: Date;
+}
+
+export type StaffLoginPasswordStepResult =
+  | { readonly status: "requires_totp_setup"; readonly pendingLoginToken: string }
+  | { readonly status: "requires_totp_code"; readonly pendingLoginToken: string }
+  | {
+      readonly status: "session_issued";
+      readonly accessToken: string;
+      readonly refreshToken: string;
+      readonly refreshTokenExpiresAt: Date;
+    };
+
+/**
+ * Login step 1 (specs/auth.md #1-#4). Deliberately never distinguishes
+ * "no such account" from "wrong password" in either its errors or its
+ * timing-sensitive branches — both take the same path through the hasher.
+ */
+@Injectable()
+export class StaffLoginPasswordStep {
+  constructor(
+    @Inject(IDENTITY_TOKENS.StaffAccountRepository) private readonly staffAccounts: StaffAccountRepository,
+    @Inject(IDENTITY_TOKENS.PasswordHasher) private readonly passwordHasher: PasswordHasher,
+    @Inject(IDENTITY_TOKENS.RateLimiter) private readonly rateLimiter: RateLimiter,
+    @Inject(IDENTITY_TOKENS.TokenService) private readonly tokens: TokenService,
+    @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository,
+    private readonly issueSession: IssueSession,
+    @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig
+  ) {}
+
+  async execute(input: StaffLoginPasswordStepInput): Promise<StaffLoginPasswordStepResult> {
+    const ipAllowed = await this.rateLimiter.consume(
+      `login:ip:${input.ip}`,
+      this.config.loginRateLimit.perIp,
+      input.now
+    );
+    if (!ipAllowed) {
+      throw new AccountLockedError();
+    }
+
+    const account = await this.staffAccounts.findByIdentifier(input.identifier);
+
+    // Always rate-limit by account *when one exists*; an account-shaped key
+    // derived from the identifier itself would leak existence via timing,
+    // so a missing account still runs the (slower) password verify below
+    // against a fixed dummy hash.
+    if (account) {
+      const accountAllowed = await this.rateLimiter.consume(
+        `login:account:${account.id}`,
+        this.config.loginRateLimit.perAccount,
+        input.now
+      );
+      if (!accountAllowed) {
+        throw new AccountLockedError();
+      }
+    }
+
+    const passwordOk = await this.passwordHasher.verify(
+      input.password,
+      account?.passwordHash ?? DUMMY_HASH_FOR_TIMING_PARITY
+    );
+
+    if (!account || !account.active || !passwordOk) {
+      await this.auditLog.record({
+        actorType: "staff",
+        actorId: account?.id ?? null,
+        action: "auth.login_failed",
+        entityType: "staff_account",
+        entityId: account?.id ?? input.identifier,
+        before: null,
+        after: null,
+      });
+      throw new InvalidCredentialsError();
+    }
+
+    if (account.requiresMandatoryTotp() && !account.totpEnabled) {
+      return {
+        status: "requires_totp_setup",
+        pendingLoginToken: this.tokens.signPendingLoginToken({ staffAccountId: account.id }),
+      };
+    }
+
+    if (account.totpEnabled) {
+      return {
+        status: "requires_totp_code",
+        pendingLoginToken: this.tokens.signPendingLoginToken({ staffAccountId: account.id }),
+      };
+    }
+
+    // Non-mandatory-2FA role, TOTP never enrolled: session issues immediately.
+    const session = await this.issueSession.execute({
+      subjectType: "staff",
+      subjectId: account.id,
+      role: account.role,
+      tokenVersion: account.tokenVersion,
+      mustReenrollTotp: account.mustReenrollTotp,
+      refreshTtlDays: this.config.staffRefreshTtlDays,
+      userAgent: input.userAgent,
+      ip: input.ip,
+      now: input.now,
+    });
+
+    await this.auditLog.record({
+      actorType: "staff",
+      actorId: account.id,
+      action: "auth.login_succeeded",
+      entityType: "staff_account",
+      entityId: account.id,
+      before: null,
+      after: null,
+    });
+
+    return { status: "session_issued", ...session };
+  }
+}
+
+/**
+ * A fixed, never-valid argon2id hash so an unknown identifier still pays
+ * the same hashing cost a real one would (no timing-based enumeration).
+ */
+const DUMMY_HASH_FOR_TIMING_PARITY =
+  "$argon2id$v=19$m=65536,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
