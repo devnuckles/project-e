@@ -1,10 +1,10 @@
 # VPS setup and deployment guide
 
-Target: one Ubuntu 24.04 LTS VPS running Docker Compose (Caddy, web, api, Postgres, Redis). Starting size for R1 is about 2 vCPU, 4 GB RAM and 60 GB SSD; the TRD confirms it. Choose the region closest to your customers.
+Target: one Ubuntu 24.04 LTS VPS running Docker Compose (Caddy, web, admin, api, Postgres, Redis). Starting size for R1 is about 2 vCPU, 4 GB RAM and 60 GB SSD; the TRD confirms it. Choose the region closest to your customers.
 
 ## 1. Server and DNS
 1. Create the VPS with your SSH public key.
-2. Point two DNS A records at its IP: your shop domain and the API domain (the DOMAIN and API_DOMAIN values in .env).
+2. Point three DNS A records at its IP: your shop domain, the admin domain and the API domain (the DOMAIN, ADMIN_DOMAIN and API_DOMAIN values in .env). Caddy issues a free certificate for each automatically — a fourth domain costs nothing extra.
 
 ## 2. Harden the server (run as root once)
 ```
@@ -78,4 +78,4 @@ Check the tables and row counts, then drop restore_test.
 - Update the server monthly (`sudo apt update && sudo apt upgrade`) and review dependency alerts in GitHub.
 
 ## What this assumes
-Folders `apps/web/` (Next.js with output standalone) and `apps/api/` (Node and TypeScript), each with the npm scripts typecheck, lint, test and build, and `migrate` for the api, plus a `/health` endpoint on the api. If the TRD chooses a different stack, ask the devops-engineer agent to adapt these files.
+Folders `apps/web/` and `apps/admin/` (Next.js with output standalone, run on Bun) and `apps/api/` (NestJS on Bun), each with the scripts typecheck, lint, test and build, and `migrate` for the api, plus a `/health` endpoint on the api. `apps/admin` is a separate app and a separate container from `apps/web` on purpose — the storefront takes far more traffic and ships no admin code or admin-only data, and the admin panel can be rate-limited, scaled and rolled back independently. If the TRD chooses a different stack, ask the devops-engineer agent to adapt these files.

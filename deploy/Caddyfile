@@ -1,4 +1,5 @@
-# DOMAIN and API_DOMAIN come from .env. Caddy gets and renews HTTPS certificates itself.
+# DOMAIN, ADMIN_DOMAIN and API_DOMAIN come from .env. Caddy gets and renews
+# HTTPS certificates itself.
 {$DOMAIN} {
 	encode zstd gzip
 	header {
@@ -8,6 +9,20 @@
 		-Server
 	}
 	reverse_proxy web:3000
+}
+
+# Separate container, separate (sub)domain — never routed from {$DOMAIN}, so the
+# storefront can't accidentally link into it and search engines never see it.
+{$ADMIN_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Robots-Tag "noindex, nofollow"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy admin:3000
 }
 
 {$API_DOMAIN} {

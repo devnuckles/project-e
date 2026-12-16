@@ -1,0 +1,10 @@
+{
+  "name": "@queens-export/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./tailwind-preset.ts",
+  "types": "./tailwind-preset.ts",
+  "devDependencies": {
+    "tailwindcss": "^3.4.15"
+  }
+}

@@ -12,7 +12,7 @@ PRD, TRD, specs, design, verify, build. Never start a feature without a spec. If
 One feature per session, small diffs, tests for money, stock, order status, auth and webhooks.
 
 ## Commands
-Layout: apps/web/ (storefront and admin, Next.js) and apps/api/ (backend). Each has the npm scripts typecheck, lint, test and build; api also has migrate and a /health endpoint. Update this section if the TRD changes the stack. Run typecheck, lint and tests before saying a task is done.
+Layout: apps/web/ (storefront, Next.js), apps/admin/ (admin panel, Next.js — separate app and deploy from web, always behind staff auth) and apps/api/ (backend). Shared brand tokens and small pure helpers live in packages/ (Bun workspace), consumed by both frontends. Each app has the scripts typecheck, lint, test and build; api also has migrate and a /health endpoint. Update this section if the TRD changes the stack. Run typecheck, lint and tests before saying a task is done.
 Deploy files: deploy/ (Dockerfiles, compose, Caddyfile, deploy.sh, backup.sh, VPS-SETUP.md) and .github/workflows/ (ci.yml, deploy.yml).
 
 ## Non-negotiable rules

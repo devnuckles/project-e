@@ -11,6 +11,8 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@queens-export/shared": "workspace:*",
+    "@queens-export/tokens": "workspace:*",
     "next": "^15.5.31",
     "react": "19.0.0",
     "react-dom": "19.0.0"

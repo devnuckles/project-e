@@ -7,8 +7,10 @@ Web app for a Bangladesh ladies' export-quality fashion brand: a Bangla/English 
 ```
 queens-export/
 ├── apps/
-│   ├── web/          Storefront + admin (Next.js, TypeScript, Tailwind) — skeleton, features pending specs
-│   └── api/          Backend API and workers (Node, TypeScript, Postgres, Redis) — skeleton, features pending specs
+│   ├── web/          Storefront (Next.js, TypeScript, Tailwind, Bun) — skeleton, features pending specs
+│   ├── admin/        Admin panel (Next.js, TypeScript, Tailwind, Bun) — separate app/deploy from web, staff-auth only
+│   └── api/          Backend API and workers (NestJS, TypeScript, Bun, Postgres, Redis) — skeleton, features pending specs
+├── packages/         Shared code between apps/*, as a Bun workspace (brand tokens, small pure helpers)
 ├── brand/            Brand kit, usage guide and mockups (source of truth for all visual assets)
 │   ├── brand-kit/    Logos, icons, colours, fonts, print and social assets
 │   ├── mockups/      Flat illustrated presentation mockups
@@ -28,7 +30,7 @@ queens-export/
 
 1. Read `docs/PRD.md` (what to build and why) and `SETUP.md` (how this project runs day to day).
 2. Next documents to write, in order: `docs/TRD.md` (architecture, data model, hosting, integrations), then `docs/design-system.md` (tokens, components, page patterns), then the R1 specs in `specs/` (checkout, stock reservation, courier booking, AI agent guardrails first).
-3. Only after a spec exists does code go into `apps/web/` or `apps/api/` — see AGENTS.md, "Never start a feature without a spec."
+3. Only after a spec exists does code go into `apps/web/`, `apps/admin/` or `apps/api/` — see AGENTS.md, "Never start a feature without a spec."
 
 ## Brand quick reference
 

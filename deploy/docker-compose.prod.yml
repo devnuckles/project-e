@@ -16,10 +16,20 @@ services:
       - caddy_config:/config
     depends_on:
       - web
+      - admin
       - api
 
   web:
     image: ghcr.io/${GHCR_OWNER}/queens-export-web:${TAG:-latest}
+    restart: unless-stopped
+    env_file: ../.env
+    expose:
+      - "3000"
+    depends_on:
+      - api
+
+  admin:
+    image: ghcr.io/${GHCR_OWNER}/queens-export-admin:${TAG:-latest}
     restart: unless-stopped
     env_file: ../.env
     expose:
