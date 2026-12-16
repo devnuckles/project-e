@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --qe-midnight: #1e0b36;
+  --qe-deep-orchid: #d61a7f;
+  --qe-orchid-pink: #ff4fa3;
+  --qe-violet: #7c3aed;
+  --qe-petal: #fff1f7;
+  --qe-white: #ffffff;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  color: var(--qe-midnight);
+  background: var(--qe-white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
