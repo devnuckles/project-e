@@ -6,4 +6,4 @@ Storefront and admin, Next.js App Router + TypeScript + Tailwind. Part of the `a
 - `src/app/globals.css` — brand tokens as CSS variables and Tailwind layer. Colours and fonts also live in `tailwind.config.ts`.
 - `public/` — favicons, manifest and header logo copied from `../../brand/brand-kit/`. If the brand kit changes, re-copy from there; don't hand-edit these.
 
-Scripts: `npm run dev`, `typecheck`, `lint`, `test`, `build`. `output: 'standalone'` in `next.config.mjs` is required by `../../deploy/web.Dockerfile`.
+Package manager and test runner: Bun (`bun install`, `bun run dev`, `typecheck`, `lint`, `bun test`, `build`). `output: 'standalone'` in `next.config.mjs` is required by `../../deploy/web.Dockerfile`.
