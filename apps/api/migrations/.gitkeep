@@ -1,0 +1,1 @@
+Migrations managed by node-pg-migrate go here (npm run migrate). Empty for now — the first migration lands with the first feature spec that needs a table.
