@@ -7,6 +7,7 @@ import { SharedModule } from "./modules/shared/shared.module";
 import { HealthModule } from "./modules/health/health.module";
 import { IdentityModule } from "./modules/identity/identity.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
+import { InventoryModule } from "./modules/inventory/inventory.module";
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { CatalogModule } from "./modules/catalog/catalog.module";
     HealthModule,
     IdentityModule,
     CatalogModule,
+    InventoryModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
