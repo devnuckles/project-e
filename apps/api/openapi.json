@@ -170,6 +170,808 @@
           "auth"
         ]
       }
+    },
+    "/admin/catalog/products": {
+      "post": {
+        "operationId": "CatalogAdminController_createProductHandler",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a draft product",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}": {
+      "get": {
+        "operationId": "CatalogAdminController_getProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read a product (any status) with its variants and images",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "patch": {
+        "operationId": "CatalogAdminController_updateProductHandler",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a product",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}/publish": {
+      "post": {
+        "operationId": "CatalogAdminController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish now (runs the #3 gate checks)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}/unpublish": {
+      "post": {
+        "operationId": "CatalogAdminController_unpublish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Unpublish — the escape hatch for editing a published product's slug",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}/schedule-publish": {
+      "post": {
+        "operationId": "CatalogAdminController_schedulePublishHandler",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchedulePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Schedule an auto-publish (#4); gates are re-checked when the job runs",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}/variants": {
+      "post": {
+        "operationId": "CatalogAdminController_createVariantHandler",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a variant (size + colour + SKU + price)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/variants/{variantId}": {
+      "patch": {
+        "operationId": "CatalogAdminController_updateVariantHandler",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVariantDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a variant",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "delete": {
+        "operationId": "CatalogAdminController_deactivateVariantHandler",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deactivate a variant (specs/catalog.md #13)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}/images": {
+      "post": {
+        "operationId": "CatalogAdminController_addImage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProductImageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload an image/video for a product",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}/images/order": {
+      "patch": {
+        "operationId": "CatalogAdminController_reorderImages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReorderProductImagesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Drag-and-drop reorder",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/products/{id}/images/{imageId}": {
+      "delete": {
+        "operationId": "CatalogAdminController_removeImage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "imageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an image",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/size-charts": {
+      "post": {
+        "operationId": "CatalogAdminController_createSizeChartHandler",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSizeChartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a reusable size chart (specs/catalog.md #7)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/size-charts/{id}": {
+      "patch": {
+        "operationId": "CatalogAdminController_updateSizeChartHandler",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSizeChartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a size chart — every linked product sees the change",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "delete": {
+        "operationId": "CatalogAdminController_deleteSizeChartHandler",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a size chart (blocked while a product links to it)",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/blocked-terms": {
+      "get": {
+        "operationId": "CatalogAdminController_listBlockedTerms",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the brand-name guard's blocked terms",
+        "tags": [
+          "admin-catalog"
+        ]
+      },
+      "post": {
+        "operationId": "CatalogAdminController_addBlockedTerm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddBlockedBrandTermDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a blocked brand term",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/admin/catalog/blocked-terms/{id}": {
+      "delete": {
+        "operationId": "CatalogAdminController_removeBlockedTerm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a blocked brand term",
+        "tags": [
+          "admin-catalog"
+        ]
+      }
+    },
+    "/catalog/categories": {
+      "get": {
+        "operationId": "CatalogController_categories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "The six R1 categories",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/products": {
+      "get": {
+        "operationId": "CatalogController_products",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colour",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fabricComposition",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPricePoisha",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPricePoisha",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "price_asc",
+                "price_desc"
+              ]
+            }
+          },
+          {
+            "name": "inStockOnly",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Filtered, sorted listing of published products with live stock status",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/products/{slug}": {
+      "get": {
+        "operationId": "CatalogController_product",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Product detail with variants, live stock status, size chart",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/admin/stock/{variantId}/ledger": {
+      "get": {
+        "operationId": "InventoryAdminController_ledger",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "pageSize",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Paginated, immutable movement history for a variant",
+        "tags": [
+          "admin-inventory"
+        ]
+      }
+    },
+    "/admin/stock/{variantId}/adjust": {
+      "post": {
+        "operationId": "InventoryAdminController_adjust",
+        "parameters": [
+          {
+            "name": "variantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustStockDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stock adjustment: damage, count correction, or other (Owner/Manager only)",
+        "tags": [
+          "admin-inventory"
+        ]
+      }
     }
   },
   "info": {
@@ -262,6 +1064,345 @@
         "required": [
           "phone",
           "code"
+        ]
+      },
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "titleBn": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "descriptionBn": {
+            "type": "string"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "fit": {
+            "type": "string"
+          },
+          "fabricComposition": {
+            "type": "string"
+          },
+          "fabricWeightGsm": {
+            "type": "number"
+          },
+          "careNotesBn": {
+            "type": "string"
+          },
+          "careNotesEn": {
+            "type": "string"
+          },
+          "qcDate": {
+            "type": "string"
+          },
+          "qcStitchingNotes": {
+            "type": "string"
+          },
+          "sizeChartId": {
+            "type": "string"
+          },
+          "metaTitleBn": {
+            "type": "string"
+          },
+          "metaTitleEn": {
+            "type": "string"
+          },
+          "metaDescriptionBn": {
+            "type": "string"
+          },
+          "metaDescriptionEn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "categoryId"
+        ]
+      },
+      "UpdateProductDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "string"
+          },
+          "titleBn": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "descriptionBn": {
+            "type": "string"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "fit": {
+            "type": "string"
+          },
+          "fabricComposition": {
+            "type": "string"
+          },
+          "fabricWeightGsm": {
+            "type": "number"
+          },
+          "careNotesBn": {
+            "type": "string"
+          },
+          "careNotesEn": {
+            "type": "string"
+          },
+          "qcDate": {
+            "type": "string"
+          },
+          "qcStitchingNotes": {
+            "type": "string"
+          },
+          "sizeChartId": {
+            "type": "string"
+          },
+          "metaTitleBn": {
+            "type": "string"
+          },
+          "metaTitleEn": {
+            "type": "string"
+          },
+          "metaDescriptionBn": {
+            "type": "string"
+          },
+          "metaDescriptionEn": {
+            "type": "string"
+          }
+        }
+      },
+      "SchedulePublishDto": {
+        "type": "object",
+        "properties": {
+          "scheduledPublishAt": {
+            "type": "string",
+            "description": "ISO timestamp to auto-publish at (specs/catalog.md #4)"
+          }
+        },
+        "required": [
+          "scheduledPublishAt"
+        ]
+      },
+      "CreateVariantDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "pricePoisha": {
+            "type": "number"
+          },
+          "compareAtPricePoisha": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "sku",
+          "size",
+          "colour",
+          "pricePoisha"
+        ]
+      },
+      "UpdateVariantDto": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "pricePoisha": {
+            "type": "number"
+          },
+          "compareAtPricePoisha": {
+            "type": "number"
+          }
+        }
+      },
+      "AddProductImageDto": {
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "dataBase64": {
+            "type": "string",
+            "description": "Base64-encoded file bytes"
+          },
+          "altTextBn": {
+            "type": "string"
+          },
+          "altTextEn": {
+            "type": "string"
+          },
+          "isVideo": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "filename",
+          "mimeType",
+          "dataBase64"
+        ]
+      },
+      "ReorderProductImagesDto": {
+        "type": "object",
+        "properties": {
+          "orderedImageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "orderedImageIds"
+        ]
+      },
+      "SizeMeasurementRowDto": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "string"
+          },
+          "waistCm": {
+            "type": "number"
+          },
+          "hipCm": {
+            "type": "number"
+          },
+          "riseCm": {
+            "type": "number"
+          },
+          "inseamCm": {
+            "type": "number"
+          },
+          "thighCm": {
+            "type": "number"
+          },
+          "lengthCm": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "size",
+          "waistCm",
+          "hipCm",
+          "riseCm",
+          "inseamCm",
+          "thighCm",
+          "lengthCm"
+        ]
+      },
+      "CreateSizeChartDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SizeMeasurementRowDto"
+            }
+          },
+          "modelHeightCm": {
+            "type": "number"
+          },
+          "modelSizeWorn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "measurements",
+          "modelHeightCm",
+          "modelSizeWorn"
+        ]
+      },
+      "UpdateSizeChartDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SizeMeasurementRowDto"
+            }
+          },
+          "modelHeightCm": {
+            "type": "number"
+          },
+          "modelSizeWorn": {
+            "type": "string"
+          }
+        }
+      },
+      "AddBlockedBrandTermDto": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "term"
+        ]
+      },
+      "AdjustStockDto": {
+        "type": "object",
+        "properties": {
+          "delta": {
+            "type": "number",
+            "description": "Signed change to apply to on_hand"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "damage",
+              "count_correction",
+              "other"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "delta",
+          "reason"
         ]
       }
     }

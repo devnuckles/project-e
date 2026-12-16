@@ -200,12 +200,17 @@ export class FakeMediaStorage implements MediaStorage {
   }
 }
 
-/** Defaults to "unknown" (null) everywhere, matching UnknownVariantStockReader; override per test via the map. */
+/** Defaults to "unknown" (null) everywhere; override per test via set()/setReserved(). */
 export class FakeVariantStockReader implements VariantStockReader {
   constructor(private readonly available = new Map<string, number | null>()) {}
+  private readonly reserved = new Map<string, number | null>();
 
   set(variantId: string, value: number | null): void {
     this.available.set(variantId, value);
+  }
+
+  setReserved(variantId: string, value: number | null): void {
+    this.reserved.set(variantId, value);
   }
 
   async getAvailable(variantId: string): Promise<number | null> {
@@ -214,6 +219,10 @@ export class FakeVariantStockReader implements VariantStockReader {
 
   async getAvailableBulk(variantIds: readonly string[]): Promise<ReadonlyMap<string, number | null>> {
     return new Map(variantIds.map((id) => [id, this.available.get(id) ?? null]));
+  }
+
+  async getReserved(variantId: string): Promise<number | null> {
+    return this.reserved.get(variantId) ?? null;
   }
 }
 

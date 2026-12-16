@@ -1,7 +1,7 @@
 {
   "item": [
     {
-      "id": "88736856-5926-40c7-85c6-9b8b8504b2e9",
+      "id": "44a1109f-829b-4e6c-8701-649a93d62a98",
       "name": "auth",
       "description": {
         "content": "",
@@ -9,7 +9,7 @@
       },
       "item": [
         {
-          "id": "c46f70fc-f699-46f2-b8a3-04c6e9925200",
+          "id": "e2daf4c3-9609-434f-80f2-17805a4a554b",
           "name": "Step 1: password check",
           "request": {
             "name": "Step 1: password check",
@@ -46,7 +46,7 @@
           },
           "response": [
             {
-              "id": "bbe506b0-2a4d-4f7e-93ce-a72a395c7893",
+              "id": "6f9d8393-be5e-4006-8165-44def7b9ae3b",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -90,7 +90,7 @@
           }
         },
         {
-          "id": "6d88d7bc-27e4-4b6e-9601-675665c463a2",
+          "id": "365c5d27-f0bc-4c2f-82b6-a80ee371ae45",
           "name": "Step 2: TOTP (or backup code) check, issues tokens",
           "request": {
             "name": "Step 2: TOTP (or backup code) check, issues tokens",
@@ -128,7 +128,7 @@
           },
           "response": [
             {
-              "id": "6f8ee2d4-d740-4281-be68-388b185da328",
+              "id": "64497ac7-c83e-4eda-8546-4eabfaf9bcde",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -173,7 +173,7 @@
           }
         },
         {
-          "id": "7df19ebc-0965-4726-a862-cadaf0709529",
+          "id": "54c6c745-613c-4c0a-9a03-03ed69403bd7",
           "name": "Generate TOTP secret + backup codes for the authenticated staff account",
           "request": {
             "name": "Generate TOTP secret + backup codes for the authenticated staff account",
@@ -196,7 +196,7 @@
           },
           "response": [
             {
-              "id": "10cf87d1-7d74-489d-9cfe-4b4bef5bc42d",
+              "id": "13d7a11f-9c15-496a-92d4-3a47db491dcc",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -233,7 +233,7 @@
           }
         },
         {
-          "id": "2b008733-0c66-435f-9685-7f15faa7967b",
+          "id": "15a69a37-8f45-4553-b1df-51421534900a",
           "name": "Confirm enrollment with one valid code",
           "request": {
             "name": "Confirm enrollment with one valid code",
@@ -271,7 +271,7 @@
           },
           "response": [
             {
-              "id": "77f4770c-f077-4992-9a68-327310b79425",
+              "id": "93909a68-c7ef-460f-bd4b-d9d8c56b1b94",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -316,7 +316,7 @@
           }
         },
         {
-          "id": "f45429e0-2dc5-403a-a508-6c135726cfa3",
+          "id": "83528e6a-ccfd-442b-aa09-35d13608b85c",
           "name": "Send a 6-digit OTP via SMS",
           "request": {
             "name": "Send a 6-digit OTP via SMS",
@@ -354,7 +354,7 @@
           },
           "response": [
             {
-              "id": "96da2e9c-1eae-48a3-af15-f30d47d6f75c",
+              "id": "32661a33-d079-4b17-8134-381498a3d0c5",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -399,7 +399,7 @@
           }
         },
         {
-          "id": "d31fe7b8-3307-43ac-b61b-85b4a43a93e1",
+          "id": "ba8d7e5e-c7f3-499e-9e9c-a3036f5e7021",
           "name": "Verify OTP, issues tokens",
           "request": {
             "name": "Verify OTP, issues tokens",
@@ -437,7 +437,7 @@
           },
           "response": [
             {
-              "id": "7ec5b058-4a0f-457a-aa67-27636bf7b575",
+              "id": "363d9d6b-7c81-42fa-849e-85db1e3a499f",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -482,7 +482,7 @@
           }
         },
         {
-          "id": "cd167e96-a1b9-4470-b5fb-4570e0edae6c",
+          "id": "a4eab4be-d6ab-4cf5-a2d9-2602c8033d0f",
           "name": "Rotate refresh token, issue new access token",
           "request": {
             "name": "Rotate refresh token, issue new access token",
@@ -503,7 +503,7 @@
           },
           "response": [
             {
-              "id": "aedb0c0f-ce27-4398-861e-c80941be0c2d",
+              "id": "cb828495-ad9d-4aa5-8f2c-29fae7f9fba8",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -538,7 +538,7 @@
           }
         },
         {
-          "id": "c66f1ac9-a5ad-465f-9051-d7c65f7abb41",
+          "id": "b40bff84-95ba-441a-bdd1-c53630ed7150",
           "name": "Revoke current refresh token",
           "request": {
             "name": "Revoke current refresh token",
@@ -559,7 +559,7 @@
           },
           "response": [
             {
-              "id": "fb2c75c7-0584-452e-9534-06e688927833",
+              "id": "857bdda5-95e5-4c4c-afb5-764d1bf083cf",
               "originalRequest": {
                 "url": {
                   "path": [
@@ -595,6 +595,2421 @@
         }
       ],
       "event": []
+    },
+    {
+      "id": "aabd2d93-2c94-4477-9018-c10752590020",
+      "name": "admin-catalog",
+      "description": {
+        "content": "",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "9ced9041-51f1-4780-800f-7bcd18617471",
+          "name": "Create a draft product",
+          "request": {
+            "name": "Create a draft product",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"<string>\",\n  \"categoryId\": \"<string>\",\n  \"titleBn\": \"<string>\",\n  \"titleEn\": \"<string>\",\n  \"descriptionBn\": \"<string>\",\n  \"descriptionEn\": \"<string>\",\n  \"fit\": \"<string>\",\n  \"fabricComposition\": \"<string>\",\n  \"fabricWeightGsm\": \"<number>\",\n  \"careNotesBn\": \"<string>\",\n  \"careNotesEn\": \"<string>\",\n  \"qcDate\": \"<string>\",\n  \"qcStitchingNotes\": \"<string>\",\n  \"sizeChartId\": \"<string>\",\n  \"metaTitleBn\": \"<string>\",\n  \"metaTitleEn\": \"<string>\",\n  \"metaDescriptionBn\": \"<string>\",\n  \"metaDescriptionEn\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "9bde0c3d-2884-47ec-ae83-ec4d55a03741",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"slug\": \"<string>\",\n  \"categoryId\": \"<string>\",\n  \"titleBn\": \"<string>\",\n  \"titleEn\": \"<string>\",\n  \"descriptionBn\": \"<string>\",\n  \"descriptionEn\": \"<string>\",\n  \"fit\": \"<string>\",\n  \"fabricComposition\": \"<string>\",\n  \"fabricWeightGsm\": \"<number>\",\n  \"careNotesBn\": \"<string>\",\n  \"careNotesEn\": \"<string>\",\n  \"qcDate\": \"<string>\",\n  \"qcStitchingNotes\": \"<string>\",\n  \"sizeChartId\": \"<string>\",\n  \"metaTitleBn\": \"<string>\",\n  \"metaTitleEn\": \"<string>\",\n  \"metaDescriptionBn\": \"<string>\",\n  \"metaDescriptionEn\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "1aa4d440-c016-4116-bd43-85ba783f3b68",
+          "name": "Read a product (any status) with its variants and images",
+          "request": {
+            "name": "Read a product (any status) with its variants and images",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "d12ca7bd-db18-43c6-9195-333bf1fe9638",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "6ffc207b-801e-42b9-ab30-30626cca5b2a",
+          "name": "Update a product",
+          "request": {
+            "name": "Update a product",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"<string>\",\n  \"categoryId\": \"<string>\",\n  \"titleBn\": \"<string>\",\n  \"titleEn\": \"<string>\",\n  \"descriptionBn\": \"<string>\",\n  \"descriptionEn\": \"<string>\",\n  \"fit\": \"<string>\",\n  \"fabricComposition\": \"<string>\",\n  \"fabricWeightGsm\": \"<number>\",\n  \"careNotesBn\": \"<string>\",\n  \"careNotesEn\": \"<string>\",\n  \"qcDate\": \"<string>\",\n  \"qcStitchingNotes\": \"<string>\",\n  \"sizeChartId\": \"<string>\",\n  \"metaTitleBn\": \"<string>\",\n  \"metaTitleEn\": \"<string>\",\n  \"metaDescriptionBn\": \"<string>\",\n  \"metaDescriptionEn\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "7d15828f-687f-43f5-b784-d67e4a5f87b2",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"slug\": \"<string>\",\n  \"categoryId\": \"<string>\",\n  \"titleBn\": \"<string>\",\n  \"titleEn\": \"<string>\",\n  \"descriptionBn\": \"<string>\",\n  \"descriptionEn\": \"<string>\",\n  \"fit\": \"<string>\",\n  \"fabricComposition\": \"<string>\",\n  \"fabricWeightGsm\": \"<number>\",\n  \"careNotesBn\": \"<string>\",\n  \"careNotesEn\": \"<string>\",\n  \"qcDate\": \"<string>\",\n  \"qcStitchingNotes\": \"<string>\",\n  \"sizeChartId\": \"<string>\",\n  \"metaTitleBn\": \"<string>\",\n  \"metaTitleEn\": \"<string>\",\n  \"metaDescriptionBn\": \"<string>\",\n  \"metaDescriptionEn\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "c8560683-5903-4223-be24-5dfcbc209c17",
+          "name": "Publish now (runs the #3 gate checks)",
+          "request": {
+            "name": "Publish now (runs the #3 gate checks)",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id",
+                "publish"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "d8711569-f337-403f-a01b-3a2c15ff3f3c",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id",
+                    "publish"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "19accbc8-9f1f-4312-baad-e95f8e2df05d",
+          "name": "Unpublish — the escape hatch for editing a published product's slug",
+          "request": {
+            "name": "Unpublish — the escape hatch for editing a published product's slug",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id",
+                "unpublish"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "01dde9e9-c656-4ddc-a656-cfcf2bcaa825",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id",
+                    "unpublish"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {}
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "e15f0859-2f57-4bc6-ac74-e6c4e9cd1774",
+          "name": "Schedule an auto-publish (#4); gates are re-checked when the job runs",
+          "request": {
+            "name": "Schedule an auto-publish (#4); gates are re-checked when the job runs",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id",
+                "schedule-publish"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduledPublishAt\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "ef25c2b4-6995-4e79-9474-fb9f4e06ca59",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id",
+                    "schedule-publish"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"scheduledPublishAt\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "2f73b8b6-316a-4464-99d4-3ccce1eedd82",
+          "name": "Create a variant (size + colour + SKU + price)",
+          "request": {
+            "name": "Create a variant (size + colour + SKU + price)",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id",
+                "variants"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"<string>\",\n  \"size\": \"<string>\",\n  \"colour\": \"<string>\",\n  \"pricePoisha\": \"<number>\",\n  \"compareAtPricePoisha\": \"<number>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "23d08312-243b-4d99-894b-24bf70cbfcb2",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id",
+                    "variants"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sku\": \"<string>\",\n  \"size\": \"<string>\",\n  \"colour\": \"<string>\",\n  \"pricePoisha\": \"<number>\",\n  \"compareAtPricePoisha\": \"<number>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "47173cb9-4425-4792-9901-aad261b4b3f5",
+          "name": "Update a variant",
+          "request": {
+            "name": "Update a variant",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "variants",
+                ":variantId"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "variantId",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"<string>\",\n  \"size\": \"<string>\",\n  \"colour\": \"<string>\",\n  \"pricePoisha\": \"<number>\",\n  \"compareAtPricePoisha\": \"<number>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "5454e550-986c-43a4-ad4e-681a00144463",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "variants",
+                    ":variantId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "variantId",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sku\": \"<string>\",\n  \"size\": \"<string>\",\n  \"colour\": \"<string>\",\n  \"pricePoisha\": \"<number>\",\n  \"compareAtPricePoisha\": \"<number>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "1c717b72-da2f-4de1-88d6-21ec17053880",
+          "name": "Deactivate a variant (specs/catalog.md #13)",
+          "request": {
+            "name": "Deactivate a variant (specs/catalog.md #13)",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "variants",
+                ":variantId"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "variantId",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "7aea3172-b522-4548-92ee-30b0cb8fa7c3",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "variants",
+                    ":variantId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "variantId",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "DELETE",
+                "body": {}
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "16add275-ba37-49de-9265-bcc5f6cca1ee",
+          "name": "Upload an image/video for a product",
+          "request": {
+            "name": "Upload an image/video for a product",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id",
+                "images"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"filename\": \"<string>\",\n  \"mimeType\": \"<string>\",\n  \"dataBase64\": \"<string>\",\n  \"altTextBn\": \"<string>\",\n  \"altTextEn\": \"<string>\",\n  \"isVideo\": \"<boolean>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "a4871fd7-c9f1-4e69-bfde-a7e187b15499",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id",
+                    "images"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"filename\": \"<string>\",\n  \"mimeType\": \"<string>\",\n  \"dataBase64\": \"<string>\",\n  \"altTextBn\": \"<string>\",\n  \"altTextEn\": \"<string>\",\n  \"isVideo\": \"<boolean>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "acd3af41-8c43-43ce-b5b1-7765873fed76",
+          "name": "Drag-and-drop reorder",
+          "request": {
+            "name": "Drag-and-drop reorder",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id",
+                "images",
+                "order"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderedImageIds\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "2c775e12-2207-4ae5-9eda-7a12f45d5245",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id",
+                    "images",
+                    "order"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"orderedImageIds\": [\n    \"<string>\",\n    \"<string>\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "db214726-c860-40a9-8330-77fba0ee2428",
+          "name": "Remove an image",
+          "request": {
+            "name": "Remove an image",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "products",
+                ":id",
+                "images",
+                ":imageId"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                },
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "imageId",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "bfe5bc05-8f70-45fd-95c7-a6bd09fa4e70",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "products",
+                    ":id",
+                    "images",
+                    ":imageId"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    },
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "imageId",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "DELETE",
+                "body": {}
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "b31e4816-b6b3-4dbd-ae6f-ad4a5c8d0538",
+          "name": "Create a reusable size chart (specs/catalog.md #7)",
+          "request": {
+            "name": "Create a reusable size chart (specs/catalog.md #7)",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "size-charts"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"<string>\",\n  \"measurements\": [\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    },\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    }\n  ],\n  \"modelHeightCm\": \"<number>\",\n  \"modelSizeWorn\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "941ba4bd-6164-41c5-88ec-5c388c3cbdd4",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "size-charts"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"<string>\",\n  \"measurements\": [\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    },\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    }\n  ],\n  \"modelHeightCm\": \"<number>\",\n  \"modelSizeWorn\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "4057fb1a-e830-48ef-b0e9-279442d93538",
+          "name": "Update a size chart — every linked product sees the change",
+          "request": {
+            "name": "Update a size chart — every linked product sees the change",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "size-charts",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"<string>\",\n  \"measurements\": [\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    },\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    }\n  ],\n  \"modelHeightCm\": \"<number>\",\n  \"modelSizeWorn\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "d594d6d9-2018-4c03-a5df-c70a79579045",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "size-charts",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "PATCH",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"<string>\",\n  \"measurements\": [\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    },\n    {\n      \"size\": \"<string>\",\n      \"waistCm\": \"<number>\",\n      \"hipCm\": \"<number>\",\n      \"riseCm\": \"<number>\",\n      \"inseamCm\": \"<number>\",\n      \"thighCm\": \"<number>\",\n      \"lengthCm\": \"<number>\"\n    }\n  ],\n  \"modelHeightCm\": \"<number>\",\n  \"modelSizeWorn\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "8782277d-3390-4057-b40c-74bd6544a559",
+          "name": "Delete a size chart (blocked while a product links to it)",
+          "request": {
+            "name": "Delete a size chart (blocked while a product links to it)",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "size-charts",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "4f1eabf3-d104-449c-b834-fbe1a2963592",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "size-charts",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "DELETE",
+                "body": {}
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "f40c0d10-7fce-430a-9812-975503cec613",
+          "name": "List the brand-name guard's blocked terms",
+          "request": {
+            "name": "List the brand-name guard's blocked terms",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "blocked-terms"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "7ba07cab-545a-4da5-8532-4d4dbae345e9",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "blocked-terms"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "18a0004e-9ca2-4330-881f-586d9a272b6e",
+          "name": "Add a blocked brand term",
+          "request": {
+            "name": "Add a blocked brand term",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "blocked-terms"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"term\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "447f59e5-b53d-4281-bd90-c17aa6eb4fae",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "blocked-terms"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"term\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "4a74d20e-cdf2-4305-ab85-2868134f4d6c",
+          "name": "Remove a blocked brand term",
+          "request": {
+            "name": "Remove a blocked brand term",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "catalog",
+                "blocked-terms",
+                ":id"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "id",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "88936956-37e2-4134-81ad-12fea72ecc22",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "catalog",
+                    "blocked-terms",
+                    ":id"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "id",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "DELETE",
+                "body": {}
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "1a611574-60ea-49f4-acbb-623de07eeccd",
+      "name": "catalog",
+      "description": {
+        "content": "",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "b7a4c3a1-664f-4e88-bb58-b9e28694079d",
+          "name": "The six R1 categories",
+          "request": {
+            "name": "The six R1 categories",
+            "description": {},
+            "url": {
+              "path": [
+                "catalog",
+                "categories"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET",
+            "auth": null
+          },
+          "response": [
+            {
+              "id": "485ec4f1-ceb7-48e5-881e-98dafd10fbd6",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "catalog",
+                    "categories"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": []
+                },
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "33533f78-8b37-4098-be63-91eb2a1e284d",
+          "name": "Filtered, sorted listing of published products with live stock status",
+          "request": {
+            "name": "Filtered, sorted listing of published products with live stock status",
+            "description": {},
+            "url": {
+              "path": [
+                "catalog",
+                "products"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "categoryId",
+                  "value": "<string>"
+                },
+                {
+                  "disabled": false,
+                  "key": "fit",
+                  "value": "<string>"
+                },
+                {
+                  "disabled": false,
+                  "key": "colour",
+                  "value": "<string>"
+                },
+                {
+                  "disabled": false,
+                  "key": "fabricComposition",
+                  "value": "<string>"
+                },
+                {
+                  "disabled": false,
+                  "key": "size",
+                  "value": "<string>"
+                },
+                {
+                  "disabled": false,
+                  "key": "minPricePoisha",
+                  "value": "<number>"
+                },
+                {
+                  "disabled": false,
+                  "key": "maxPricePoisha",
+                  "value": "<number>"
+                },
+                {
+                  "disabled": false,
+                  "key": "sort",
+                  "value": "<string>"
+                },
+                {
+                  "disabled": false,
+                  "key": "inStockOnly",
+                  "value": "<boolean>"
+                }
+              ],
+              "variable": []
+            },
+            "method": "GET",
+            "auth": null
+          },
+          "response": [
+            {
+              "id": "ea8e2be1-4d3f-4c53-90a0-eb7cf2014572",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "catalog",
+                    "products"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "categoryId",
+                      "value": "<string>"
+                    },
+                    {
+                      "key": "fit",
+                      "value": "<string>"
+                    },
+                    {
+                      "key": "colour",
+                      "value": "<string>"
+                    },
+                    {
+                      "key": "fabricComposition",
+                      "value": "<string>"
+                    },
+                    {
+                      "key": "size",
+                      "value": "<string>"
+                    },
+                    {
+                      "key": "minPricePoisha",
+                      "value": "<number>"
+                    },
+                    {
+                      "key": "maxPricePoisha",
+                      "value": "<number>"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "<string>"
+                    },
+                    {
+                      "key": "inStockOnly",
+                      "value": "<boolean>"
+                    }
+                  ],
+                  "variable": []
+                },
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "7ee328b2-0fe9-4226-a3e4-34df52e3f808",
+          "name": "Product detail with variants, live stock status, size chart",
+          "request": {
+            "name": "Product detail with variants, live stock status, size chart",
+            "description": {},
+            "url": {
+              "path": [
+                "catalog",
+                "products",
+                ":slug"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "slug",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "GET",
+            "auth": null
+          },
+          "response": [
+            {
+              "id": "2367a266-7946-43cd-baee-d52f75e6f047",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "catalog",
+                    "products",
+                    ":slug"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "slug",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
+    },
+    {
+      "id": "7e19d649-646f-48aa-9a8d-b7ef1aee6e86",
+      "name": "admin-inventory",
+      "description": {
+        "content": "",
+        "type": "text/plain"
+      },
+      "item": [
+        {
+          "id": "a76506a4-3a51-4d85-9d69-6a9df042eb96",
+          "name": "Paginated, immutable movement history for a variant",
+          "request": {
+            "name": "Paginated, immutable movement history for a variant",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "stock",
+                ":variantId",
+                "ledger"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "disabled": false,
+                  "key": "page",
+                  "value": "<number>"
+                },
+                {
+                  "disabled": false,
+                  "key": "pageSize",
+                  "value": "<number>"
+                }
+              ],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "variantId",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "id": "3327f5b7-83c0-4e3f-9354-d2baa7bea54d",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "stock",
+                    ":variantId",
+                    "ledger"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "<number>"
+                    },
+                    {
+                      "key": "pageSize",
+                      "value": "<number>"
+                    }
+                  ],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "variantId",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "GET",
+                "body": {}
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        },
+        {
+          "id": "ae15eb30-5bbd-4cf6-a068-2e5bf08624e5",
+          "name": "Stock adjustment: damage, count correction, or other (Owner/Manager only)",
+          "request": {
+            "name": "Stock adjustment: damage, count correction, or other (Owner/Manager only)",
+            "description": {},
+            "url": {
+              "path": [
+                "admin",
+                "stock",
+                ":variantId",
+                "adjust"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "disabled": false,
+                  "type": "any",
+                  "value": "<string>",
+                  "key": "variantId",
+                  "description": "(Required) "
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"delta\": \"<number>\",\n  \"reason\": \"<string>\",\n  \"note\": \"<string>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "id": "daed3f5e-ed42-4663-8de8-dbd8f9854978",
+              "originalRequest": {
+                "url": {
+                  "path": [
+                    "admin",
+                    "stock",
+                    ":variantId",
+                    "adjust"
+                  ],
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "query": [],
+                  "variable": [
+                    {
+                      "disabled": false,
+                      "type": "any",
+                      "value": "<string>",
+                      "key": "variantId",
+                      "description": "(Required) "
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "description": {
+                      "content": "Added as a part of security scheme: bearer",
+                      "type": "text/plain"
+                    },
+                    "key": "Authorization",
+                    "value": "Bearer <token>"
+                  }
+                ],
+                "method": "POST",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"delta\": \"<number>\",\n  \"reason\": \"<string>\",\n  \"note\": \"<string>\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain"
+                }
+              ],
+              "body": "",
+              "cookie": [],
+              "_postman_previewlanguage": "text"
+            }
+          ],
+          "event": [],
+          "protocolProfileBehavior": {
+            "disableBodyPruning": true
+          }
+        }
+      ],
+      "event": []
     }
   ],
   "event": [],
@@ -606,7 +3021,7 @@
     }
   ],
   "info": {
-    "_postman_id": "f21fbf7a-e825-4b65-bbb9-1a0f60a82f63",
+    "_postman_id": "a2eded80-f935-401a-93e0-a3be61c9bc0a",
     "name": "Queen's Export API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": {

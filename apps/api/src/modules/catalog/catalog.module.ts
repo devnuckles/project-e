@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { IdentityModule } from "../identity/identity.module";
+import { InventoryModule } from "../inventory/inventory.module";
 import { AddBlockedBrandTerm } from "./application/add-blocked-brand-term";
 import { AddProductImage } from "./application/add-product-image";
 import { CreateProduct } from "./application/create-product";
@@ -31,19 +32,20 @@ import { PgProductImageRepository } from "./infrastructure/pg-product-image.repo
 import { PgProductRepository } from "./infrastructure/pg-product.repository";
 import { PgProductVariantRepository } from "./infrastructure/pg-product-variant.repository";
 import { PgSizeChartRepository } from "./infrastructure/pg-size-chart.repository";
-import { UnknownVariantStockReader } from "./infrastructure/unknown-variant-stock-reader";
+import { InventoryBackedVariantStockReader } from "./infrastructure/inventory-backed-variant-stock-reader";
 import { CatalogAdminController } from "./interface/catalog-admin.controller";
 import { CatalogController } from "./interface/catalog.controller";
 
 /**
  * Catalog bounded context (specs/catalog.md). Ports are bound to adapters
- * here only — MediaStorage and VariantStockReader are deliberate stand-ins
- * (see their port docblocks); swapping in a real Backblaze B2/Cloudflare R2
- * adapter or a real Inventory-backed reader later is a one-line change in
- * this provider list, same pattern Identity used for LoggingSmsGateway.
+ * here only — MediaStorage is still a deliberate stand-in (see its port
+ * docblock); swapping in a real Backblaze B2/Cloudflare R2 adapter later is
+ * a one-line change in this provider list, same pattern Identity used for
+ * LoggingSmsGateway. VariantStockReader is now Inventory-backed (Inventory
+ * ships in the same release as this wiring) via InventoryBackedVariantStockReader.
  */
 @Module({
-  imports: [IdentityModule],
+  imports: [IdentityModule, InventoryModule],
   controllers: [CatalogAdminController, CatalogController],
   providers: [
     { provide: CATALOG_TOKENS.ProductRepository, useClass: PgProductRepository },
@@ -54,7 +56,7 @@ import { CatalogController } from "./interface/catalog.controller";
     { provide: CATALOG_TOKENS.BlockedBrandTermRepository, useClass: PgBlockedBrandTermRepository },
     { provide: CATALOG_TOKENS.BrandNameGuard, useClass: DbBrandNameGuard },
     { provide: CATALOG_TOKENS.MediaStorage, useClass: LoggingMediaStorage },
-    { provide: CATALOG_TOKENS.VariantStockReader, useClass: UnknownVariantStockReader },
+    { provide: CATALOG_TOKENS.VariantStockReader, useClass: InventoryBackedVariantStockReader },
     CreateProduct,
     UpdateProduct,
     GetProductForAdmin,

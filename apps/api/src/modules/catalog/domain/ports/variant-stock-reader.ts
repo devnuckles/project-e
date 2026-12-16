@@ -9,4 +9,7 @@
 export interface VariantStockReader {
   getAvailable(variantId: string): Promise<number | null>;
   getAvailableBulk(variantIds: readonly string[]): Promise<ReadonlyMap<string, number | null>>;
+
+  /** specs/catalog.md #13: how many units of this variant are currently reserved by open orders. Null when unknown. */
+  getReserved(variantId: string): Promise<number | null>;
 }

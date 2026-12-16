@@ -40,13 +40,9 @@ const stockLedgerRepositoryProvider: Provider = {
  *
  * `GetVariantStock`'s shape mirrors Catalog's `VariantStockReader` port
  * (domain/ports/variant-stock-reader.ts in Catalog) exactly — single
- * variantId -> available, and a bulk form — specifically so that replacing
- * Catalog's `UnknownVariantStockReader` stand-in with a real adapter that
- * delegates to this module's `GetVariantStock` is a thin wrapper later,
- * not a redesign. That wiring (adding a Catalog-side adapter and swapping
- * CatalogModule's provider) is intentionally NOT done here — it's a
- * follow-up a human does once this module has been reviewed, per this
- * module's build brief.
+ * variantId -> available, and a bulk form — which is what let Catalog's
+ * `InventoryBackedVariantStockReader` delegate to this module's
+ * `GetVariantStock` as a thin wrapper instead of a redesign.
  *
  * `PgVariantStockRepository`/`PgStockLedgerRepository` are bound to the
  * bare pool here (for the read-only query use cases); the write use cases
