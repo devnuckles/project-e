@@ -1,0 +1,35 @@
+# Dependencies
+**/node_modules
+
+# Next.js
+**/.next
+**/out
+
+# Build output
+**/dist
+**/build
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+**/*.log
+npm-debug.log*
+
+# Test and coverage
+**/coverage
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Local backups (server-side backups live outside the repo)
+backups/
+
+# TypeScript build info
+*.tsbuildinfo
