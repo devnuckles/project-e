@@ -3,6 +3,8 @@
 All notable changes to Queen's Export. Format: Keep a Changelog. Versions: semantic.
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-18
 ### Added
 - Project starter: PRD, skills, agents and standards.
 - `brand/` folder: brand kit, mockups and the brand guide, moved in from the client workspace so they live inside the project.
