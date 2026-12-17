@@ -3,6 +3,7 @@ import { ReleaseStock } from "../../inventory/application/release-stock";
 import { AUDIT_LOG_REPOSITORY } from "../../shared/audit-log.tokens";
 import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
 import type { OrderRepository } from "../domain/ports/order.repository";
+import type { OrderStatus } from "../domain/ordering.types";
 import { ORDERING_TOKENS } from "../ordering.tokens";
 
 export interface CancelOrderInput {
@@ -10,26 +11,43 @@ export interface CancelOrderInput {
   readonly reason: string;
   readonly now: Date;
   readonly actorId?: string | null;
+  /**
+   * specs/order-management.md #6: a human-initiated admin cancel may also
+   * cancel an already-`confirmed` order (still pre-fulfilment — nothing is
+   * packed before it's confirmed). `ConfirmationTimeoutWorker` must NOT set
+   * this: an automated timeout should only ever cancel an order that is
+   * still exactly `pending_confirmation` at the moment it runs, never
+   * silently auto-cancel an order a human already confirmed. Defaults to
+   * `false` so every existing caller keeps its original, narrower guarantee
+   * unless it explicitly opts in.
+   */
+  readonly allowFromConfirmed?: boolean;
 }
 
 export interface CancelOrderResult {
-  /** False is a safe no-op (order missing, or no longer `pending_confirmation` — e.g. a staff ConfirmOrder call already won the race), never an error. */
+  /** False is a safe no-op (order missing, or not in a cancellable status — e.g. a staff ConfirmOrder call already won the race, or the order moved past confirmation), never an error. */
   readonly cancelled: boolean;
 }
 
 /**
- * specs/stock-reservation.md #5/#7, #14/#20 — cancellation, called by both
- * `ConfirmationTimeoutWorker` and (later) a human-initiated admin cancel.
- * Releases stock via Inventory's `ReleaseStock` — the one shared release
- * path every cancellation source uses, per #12.
+ * specs/stock-reservation.md #5/#7, #14/#20 and specs/order-management.md #6
+ * — cancellation, called by `ConfirmationTimeoutWorker` and by a
+ * human-initiated admin cancel. Releases stock via Inventory's
+ * `ReleaseStock` — the one shared release path every cancellation source
+ * uses, per #12.
  *
- * Race safety: fetches the order first, but the actual guard against
- * double-processing is `transitionStatus`'s conditional
- * `WHERE status = 'pending_confirmation'` — if that affects 0 rows (lost
- * the race to a concurrent ConfirmOrder, or already cancelled by a retried
- * call), this returns `{cancelled: false}` and never calls `ReleaseStock`,
- * so stock is never double-released for an order this call didn't actually
- * win the right to cancel.
+ * Cancellable from `pending_confirmation` always, and from `confirmed` only
+ * when the caller passes `allowFromConfirmed: true` (see that field's
+ * docblock) — never from `packed`/`dispatched`/`delivered`/already-
+ * `cancelled`, which stay a safe no-op pending a future fulfilment feature.
+ *
+ * Race safety: fetches the order first to read its *current* status, but the
+ * actual guard against double-processing is `transitionStatus`'s conditional
+ * `WHERE status = :from` (the status just read) — if that affects 0 rows
+ * (lost the race to a concurrent ConfirmOrder, or already cancelled by a
+ * retried call), this returns `{cancelled: false}` and never calls
+ * `ReleaseStock`, so stock is never double-released for an order this call
+ * didn't actually win the right to cancel.
  */
 @Injectable()
 export class CancelOrder {
@@ -41,11 +59,15 @@ export class CancelOrder {
 
   async execute(input: CancelOrderInput): Promise<CancelOrderResult> {
     const existing = await this.orders.findById(input.orderId);
-    if (!existing || existing.order.status !== "pending_confirmation") {
+    const cancellableFrom: readonly OrderStatus[] = input.allowFromConfirmed
+      ? ["pending_confirmation", "confirmed"]
+      : ["pending_confirmation"];
+    if (!existing || !cancellableFrom.includes(existing.order.status)) {
       return { cancelled: false };
     }
+    const fromStatus = existing.order.status;
 
-    const transitioned = await this.orders.transitionStatus(input.orderId, "pending_confirmation", "cancelled", {
+    const transitioned = await this.orders.transitionStatus(input.orderId, fromStatus, "cancelled", {
       cancelledReason: input.reason,
     });
     if (!transitioned) {
@@ -65,7 +87,7 @@ export class CancelOrder {
       action: "ordering.order_cancelled",
       entityType: "order",
       entityId: input.orderId,
-      before: { status: "pending_confirmation" },
+      before: { status: fromStatus },
       after: { status: "cancelled", reason: input.reason },
     });
 

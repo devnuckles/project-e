@@ -36,7 +36,26 @@ describe("CancelOrder", () => {
     expect((await variantStock.findById("v1"))?.available).toBe(5);
   });
 
-  it("is a safe no-op for an order that is no longer pending_confirmation, and never calls ReleaseStock", async () => {
+  it("cancels a confirmed order too and releases its reserved stock (specs/order-management.md #6)", async () => {
+    const { orders, variantStock, cancelOrder } = setup();
+    orders.seed(buildOrder({ id: "o1", status: "confirmed" }), [
+      buildOrderItem({ id: "i1", orderId: "o1", variantId: "v1", quantity: 2 }),
+    ]);
+    variantStock.seed(buildVariantStock({ variantId: "v1", onHand: 5, reserved: 2 }));
+
+    const result = await cancelOrder.execute({
+      orderId: "o1",
+      reason: "customer_requested",
+      now: new Date(),
+      allowFromConfirmed: true,
+    });
+
+    expect(result.cancelled).toBe(true);
+    expect((await orders.findById("o1"))?.order.status).toBe("cancelled");
+    expect((await variantStock.findById("v1"))?.reserved).toBe(0);
+  });
+
+  it("does not cancel a confirmed order unless allowFromConfirmed is set (ConfirmationTimeoutWorker's guarantee)", async () => {
     const { orders, variantStock, cancelOrder } = setup();
     orders.seed(buildOrder({ id: "o1", status: "confirmed" }), [
       buildOrderItem({ id: "i1", orderId: "o1", variantId: "v1", quantity: 2 }),
@@ -44,6 +63,24 @@ describe("CancelOrder", () => {
     variantStock.seed(buildVariantStock({ variantId: "v1", onHand: 5, reserved: 2 }));
 
     const result = await cancelOrder.execute({ orderId: "o1", reason: "confirmation_timeout", now: new Date() });
+
+    expect(result.cancelled).toBe(false);
+    expect((await variantStock.findById("v1"))?.reserved).toBe(2); // untouched
+  });
+
+  it("is a safe no-op for an order already past confirmation (e.g. packed), even with allowFromConfirmed set, and never calls ReleaseStock", async () => {
+    const { orders, variantStock, cancelOrder } = setup();
+    orders.seed(buildOrder({ id: "o1", status: "packed" }), [
+      buildOrderItem({ id: "i1", orderId: "o1", variantId: "v1", quantity: 2 }),
+    ]);
+    variantStock.seed(buildVariantStock({ variantId: "v1", onHand: 5, reserved: 2 }));
+
+    const result = await cancelOrder.execute({
+      orderId: "o1",
+      reason: "confirmation_timeout",
+      now: new Date(),
+      allowFromConfirmed: true,
+    });
 
     expect(result.cancelled).toBe(false);
     expect((await variantStock.findById("v1"))?.reserved).toBe(2); // untouched
