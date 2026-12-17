@@ -44,6 +44,9 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   catalog: {
     NOT_FOUND: "That couldn't be found — it may have been removed.",
   },
+  releases: {
+    NOT_FOUND: "That release note couldn't be found.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {

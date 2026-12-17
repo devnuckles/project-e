@@ -353,3 +353,15 @@ export function updateAdminVariant(
 export function deactivateAdminVariant(accessToken: string, variantId: string): Promise<void> {
   return del<void>(`/admin/catalog/variants/${variantId}`, authHeader(accessToken));
 }
+
+// --- Release notes — read-only, any authenticated staff role ---------------
+export type ReleaseSummary = { version: string; date: string | null; stage: string | null };
+export type ReleaseDetail = ReleaseSummary & { markdown: string };
+
+export function listReleases(accessToken: string): Promise<ReleaseSummary[]> {
+  return get<ReleaseSummary[]>("/admin/releases", authHeader(accessToken));
+}
+
+export function getRelease(accessToken: string, version: string): Promise<ReleaseDetail> {
+  return get<ReleaseDetail>(`/admin/releases/${encodeURIComponent(version)}`, authHeader(accessToken));
+}

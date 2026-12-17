@@ -27,6 +27,10 @@ COPY --from=build --chown=app:app /app/node_modules ./node_modules
 COPY --from=build --chown=app:app /app/apps/api/dist ./apps/api/dist
 COPY --from=build --chown=app:app /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build --chown=app:app /app/apps/api/migrations ./apps/api/migrations
+# ReleasesService resolves this as `../../docs/releases` relative to its own
+# cwd (/app/apps/api), same relative path as in local dev — see
+# apps/api/src/modules/releases/releases.service.ts.
+COPY --from=build --chown=app:app /app/docs/releases ./docs/releases
 WORKDIR /app/apps/api
 USER app
 EXPOSE 4000
