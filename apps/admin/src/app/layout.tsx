@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { jost, cormorant, hindSiliguri, inter } from "./fonts";
+import { AuthProvider } from "@/lib/auth-context";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -34,7 +35,9 @@ export default function RootLayout({
       lang="en"
       className={`${jost.variable} ${cormorant.variable} ${hindSiliguri.variable} ${inter.variable}`}
     >
-      <body className="font-body">{children}</body>
+      <body className="font-body">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }
