@@ -1,12 +1,19 @@
 import { Module, type Provider } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
+import { ChangeOwnPassword } from "./application/change-own-password";
+import { ChangeStaffRole } from "./application/change-staff-role";
 import { CompleteTotpSetup } from "./application/complete-totp-setup";
 import { ConfirmTotpEnrollment } from "./application/confirm-totp-enrollment";
+import { CreateStaffAccount } from "./application/create-staff-account";
+import { DeactivateStaffAccount } from "./application/deactivate-staff-account";
 import { EnrollTotp } from "./application/enroll-totp";
+import { ForceTotpReset } from "./application/force-totp-reset";
 import type { IdentityConfig } from "./application/identity-config";
 import { IssueSession } from "./application/issue-session";
+import { ListStaffAccounts } from "./application/list-staff-accounts";
 import { Logout } from "./application/logout";
+import { ReactivateStaffAccount } from "./application/reactivate-staff-account";
 import { RefreshSession } from "./application/refresh-session";
 import { RequestCustomerOtp } from "./application/request-customer-otp";
 import { StaffLoginPasswordStep } from "./application/staff-login-password-step";
@@ -25,6 +32,7 @@ import { IDENTITY_TOKENS } from "./identity.tokens";
 import { IdentityController } from "./interface/identity.controller";
 import { JwtAuthGuard } from "./interface/guards/jwt-auth.guard";
 import { RolesGuard } from "./interface/guards/roles.guard";
+import { StaffManagementController } from "./interface/staff-management.controller";
 
 const identityConfigProvider: Provider = {
   provide: IDENTITY_TOKENS.Config,
@@ -75,7 +83,7 @@ const identityConfigProvider: Provider = {
   imports: [
     JwtModule.register({}), // secrets/expiry are passed per-call by NestJwtTokenService
   ],
-  controllers: [IdentityController],
+  controllers: [IdentityController, StaffManagementController],
   providers: [
     identityConfigProvider,
     { provide: IDENTITY_TOKENS.StaffAccountRepository, useClass: PgStaffAccountRepository },
@@ -97,6 +105,13 @@ const identityConfigProvider: Provider = {
     VerifyCustomerOtp,
     RefreshSession,
     Logout,
+    ChangeOwnPassword,
+    CreateStaffAccount,
+    ListStaffAccounts,
+    ChangeStaffRole,
+    DeactivateStaffAccount,
+    ReactivateStaffAccount,
+    ForceTotpReset,
     JwtAuthGuard,
     RolesGuard,
   ],

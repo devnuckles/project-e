@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
+import { ChangeOwnPassword } from "../application/change-own-password";
 import { CompleteTotpSetup } from "../application/complete-totp-setup";
 import { ConfirmTotpEnrollment } from "../application/confirm-totp-enrollment";
 import { EnrollTotp } from "../application/enroll-totp";
@@ -22,6 +23,7 @@ import { StaffLoginTotpStep } from "../application/staff-login-totp-step";
 import { StartTotpSetup } from "../application/start-totp-setup";
 import { VerifyCustomerOtp } from "../application/verify-customer-otp";
 import { RequestCustomerOtpDto, VerifyCustomerOtpDto } from "./dto/customer-otp.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 import { StaffLoginDto, StaffLoginTotpDto } from "./dto/staff-login.dto";
 import { CompleteTotpSetupDto, ConfirmTotpDto, StartTotpSetupDto } from "./dto/totp.dto";
 import { clearSessionCookies, REFRESH_TOKEN_COOKIE, setSessionCookies } from "./cookies";
@@ -44,7 +46,8 @@ export class IdentityController {
     private readonly requestCustomerOtp: RequestCustomerOtp,
     private readonly verifyCustomerOtp: VerifyCustomerOtp,
     private readonly refreshSession: RefreshSession,
-    private readonly logout: Logout
+    private readonly logout: Logout,
+    private readonly changeOwnPassword: ChangeOwnPassword
   ) {}
 
   @Post("staff/login")
@@ -176,6 +179,21 @@ export class IdentityController {
     });
     setSessionCookies(res, result.refreshToken, result.refreshTokenExpiresAt);
     return { accessToken: result.accessToken };
+  }
+
+  @Post("change-password")
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: "Self-service password change (specs/staff-management.md #7) — own account only, revokes all sessions",
+  })
+  async changePassword(@CurrentUser() user: AccessTokenClaims, @Body() dto: ChangePasswordDto): Promise<void> {
+    await this.changeOwnPassword.execute({
+      staffAccountId: user.sub,
+      currentPassword: dto.currentPassword,
+      newPassword: dto.newPassword,
+      now: new Date(),
+    });
   }
 
   @Post("logout")

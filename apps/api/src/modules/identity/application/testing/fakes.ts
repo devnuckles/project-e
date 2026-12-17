@@ -1,3 +1,4 @@
+import { ConflictDomainError } from "../../../shared/domain/domain-error";
 import type { AuditLogEntry, AuditLogRepository } from "../../../shared/domain/audit-log.entity";
 import { StaffAccount, type StaffAccountProps } from "../../domain/staff-account.entity";
 import type { StaffRole } from "../../domain/identity.types";
@@ -38,8 +39,47 @@ export class FakeStaffAccountRepository implements StaffAccountRepository {
     return this.byId.get(id) ?? null;
   }
 
+  async findAll(): Promise<StaffAccount[]> {
+    return [...this.byId.values()].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
   async save(account: StaffAccount): Promise<void> {
     this.byId.set(account.id, account);
+  }
+
+  async insert(account: StaffAccount): Promise<void> {
+    for (const existing of this.byId.values()) {
+      const props = existing.toProps();
+      const incoming = account.toProps();
+      if ((incoming.email && props.email === incoming.email) || (incoming.phone && props.phone === incoming.phone)) {
+        throw new ConflictDomainError("An account with this email or phone already exists.");
+      }
+    }
+    this.byId.set(account.id, account);
+  }
+
+  async changeRole(id: string, newRole: StaffRole): Promise<StaffAccount | null> {
+    const existing = this.byId.get(id);
+    if (!existing) return null;
+    const updated = existing.withRoleChanged(newRole);
+    this.byId.set(id, updated);
+    return updated;
+  }
+
+  async setActive(id: string, active: boolean, bumpTokenVersion: boolean): Promise<StaffAccount | null> {
+    const existing = this.byId.get(id);
+    if (!existing) return null;
+    const updated = existing.withActiveSet(active, bumpTokenVersion);
+    this.byId.set(id, updated);
+    return updated;
+  }
+
+  async resetTotp(id: string): Promise<StaffAccount | null> {
+    const existing = this.byId.get(id);
+    if (!existing) return null;
+    const updated = existing.withTotpReset();
+    this.byId.set(id, updated);
+    return updated;
   }
 }
 
@@ -246,6 +286,7 @@ export function buildStaffAccount(overrides: Partial<StaffAccountProps> & { id: 
     tokenVersion: 1,
     active: true,
     mustReenrollTotp: false,
+    createdAt: new Date("2026-01-01T00:00:00.000Z"),
   };
   return new StaffAccount({ ...defaults, ...overrides });
 }
