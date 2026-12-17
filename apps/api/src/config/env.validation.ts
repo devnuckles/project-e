@@ -26,6 +26,20 @@ export const envSchema = z.object({
   TOTP_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
   OTP_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
   OTP_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  // specs/checkout.md and specs/stock-reservation.md #7 — see
+  // ordering/application/ordering-config.ts for the reasoning behind each
+  // default (several are documented judgment calls, not spec-given numbers).
+  CHECKOUT_CONFIRMATION_TIMEOUT_HOURS: z.coerce.number().int().positive().default(24),
+  CHECKOUT_DUPLICATE_WINDOW_MINUTES: z.coerce.number().int().positive().default(30),
+  CHECKOUT_HIGH_VALUE_THRESHOLD_POISHA: z.coerce.number().int().positive().default(500_000),
+  CHECKOUT_INCOMPLETE_ADDRESS_MIN_LENGTH: z.coerce.number().int().positive().default(10),
+  CHECKOUT_MAX_QTY_PER_LINE: z.coerce.number().int().positive().default(20),
+  CHECKOUT_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(10),
+  CHECKOUT_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  CHECKOUT_QUOTE_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(30),
+  CHECKOUT_QUOTE_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  ORDER_TRACKING_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(20),
+  ORDER_TRACKING_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
 });
 
 export type Env = z.infer<typeof envSchema>;

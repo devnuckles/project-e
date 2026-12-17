@@ -10,6 +10,7 @@ import { DeactivateVariant } from "./application/deactivate-variant";
 import { DeleteSizeChart } from "./application/delete-size-chart";
 import { GetProductForAdmin } from "./application/get-product-for-admin";
 import { GetProductForStorefront } from "./application/get-product-for-storefront";
+import { GetVariantForOrder } from "./application/get-variant-for-order";
 import { ListBlockedBrandTerms } from "./application/list-blocked-brand-terms";
 import { ListCategories } from "./application/list-categories";
 import { ListProductsForStorefront } from "./application/list-products-for-storefront";
@@ -43,6 +44,10 @@ import { CatalogController } from "./interface/catalog.controller";
  * a one-line change in this provider list, same pattern Identity used for
  * LoggingSmsGateway. VariantStockReader is now Inventory-backed (Inventory
  * ships in the same release as this wiring) via InventoryBackedVariantStockReader.
+ *
+ * `GetVariantForOrder` is exported for the Ordering module to call
+ * in-process (no REST) — see its own docblock for why it exists and why
+ * it's an application use case rather than a cross-context repository port.
  */
 @Module({
   imports: [IdentityModule, InventoryModule],
@@ -61,6 +66,7 @@ import { CatalogController } from "./interface/catalog.controller";
     UpdateProduct,
     GetProductForAdmin,
     GetProductForStorefront,
+    GetVariantForOrder,
     ListProductsForStorefront,
     ListCategories,
     PublishProduct,
@@ -80,6 +86,6 @@ import { CatalogController } from "./interface/catalog.controller";
     RemoveBlockedBrandTerm,
     ListBlockedBrandTerms,
   ],
-  exports: [RunScheduledPublishJob],
+  exports: [RunScheduledPublishJob, GetVariantForOrder],
 })
 export class CatalogModule {}

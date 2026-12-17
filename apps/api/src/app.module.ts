@@ -8,6 +8,7 @@ import { HealthModule } from "./modules/health/health.module";
 import { IdentityModule } from "./modules/identity/identity.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
 import { InventoryModule } from "./modules/inventory/inventory.module";
+import { OrderingModule } from "./modules/ordering/ordering.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { InventoryModule } from "./modules/inventory/inventory.module";
     IdentityModule,
     CatalogModule,
     InventoryModule,
+    OrderingModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
