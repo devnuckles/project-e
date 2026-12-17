@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../../identity/interface/guards/current-user.decorator";
 import { JwtAuthGuard } from "../../identity/interface/guards/jwt-auth.guard";
@@ -14,6 +14,7 @@ import { DeactivateVariant } from "../application/deactivate-variant";
 import { DeleteSizeChart } from "../application/delete-size-chart";
 import { GetProductForAdmin } from "../application/get-product-for-admin";
 import { ListBlockedBrandTerms } from "../application/list-blocked-brand-terms";
+import { ListProductsForAdmin } from "../application/list-products-for-admin";
 import { PublishProduct } from "../application/publish-product";
 import { RemoveBlockedBrandTerm } from "../application/remove-blocked-brand-term";
 import { RemoveProductImage } from "../application/remove-product-image";
@@ -33,6 +34,7 @@ import {
   UpdateProductDto,
   UpdateVariantDto,
 } from "./dto/product.dto";
+import { ListAdminProductsQueryDto } from "./dto/list-admin-products.query.dto";
 import { CreateSizeChartDto, UpdateSizeChartDto } from "./dto/size-chart.dto";
 
 const CONTENT_ROLES = ["owner", "manager", "content_editor"] as const;
@@ -62,10 +64,17 @@ export class CatalogAdminController {
     private readonly deleteSizeChart: DeleteSizeChart,
     private readonly addBlockedBrandTerm: AddBlockedBrandTerm,
     private readonly removeBlockedBrandTerm: RemoveBlockedBrandTerm,
-    private readonly listBlockedBrandTerms: ListBlockedBrandTerms
+    private readonly listBlockedBrandTerms: ListBlockedBrandTerms,
+    private readonly listProductsForAdmin: ListProductsForAdmin
   ) {}
 
   // --- Products ---
+
+  @Get("products")
+  @ApiOperation({ summary: "List products of any status, optionally filtered by status/category" })
+  async listProducts(@Query() query: ListAdminProductsQueryDto) {
+    return this.listProductsForAdmin.execute({ status: query.status, categoryId: query.categoryId });
+  }
 
   @Post("products")
   @Roles(...CONTENT_ROLES)

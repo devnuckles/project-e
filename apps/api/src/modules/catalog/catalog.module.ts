@@ -13,6 +13,7 @@ import { GetProductForStorefront } from "./application/get-product-for-storefron
 import { GetVariantForOrder } from "./application/get-variant-for-order";
 import { ListBlockedBrandTerms } from "./application/list-blocked-brand-terms";
 import { ListCategories } from "./application/list-categories";
+import { ListProductsForAdmin } from "./application/list-products-for-admin";
 import { ListProductsForStorefront } from "./application/list-products-for-storefront";
 import { PublishProduct } from "./application/publish-product";
 import { RemoveBlockedBrandTerm } from "./application/remove-blocked-brand-term";
@@ -67,6 +68,7 @@ import { CatalogController } from "./interface/catalog.controller";
     GetProductForAdmin,
     GetProductForStorefront,
     GetVariantForOrder,
+    ListProductsForAdmin,
     ListProductsForStorefront,
     ListCategories,
     PublishProduct,
