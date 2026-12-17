@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { jost, cormorant, hindSiliguri, inter } from "./fonts";
+import { SessionProvider } from "@/context/session-context";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -37,7 +40,15 @@ export default function RootLayout({
       lang="en"
       className={`${jost.variable} ${cormorant.variable} ${hindSiliguri.variable} ${inter.variable}`}
     >
-      <body className="font-body">{children}</body>
+      <body className="font-body">
+        <SessionProvider>
+          <div className="flex min-h-screen flex-col">
+            <SiteHeader />
+            <div className="flex-1">{children}</div>
+            <SiteFooter />
+          </div>
+        </SessionProvider>
+      </body>
     </html>
   );
 }

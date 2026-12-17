@@ -1,0 +1,20 @@
+import { ApiError } from "./api-client";
+
+// Maps the API's machine-readable error codes (apps/api identity module,
+// specs/auth.md) to on-brand, customer-facing copy. Never show a raw server
+// `message` or stack to the shopper — unrecognised codes get a generic
+// friendly fallback.
+const FRIENDLY_MESSAGES: Record<string, string> = {
+  RATE_LIMITED: "Too many attempts — please wait a bit and try again.",
+  INVALID_OTP_CODE: "That code isn't right or has expired. Check and try again, or request a new one.",
+  NETWORK_ERROR: "We couldn't reach the server. Check your connection and try again.",
+};
+
+const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
+
+export function friendlyErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code) {
+    return FRIENDLY_MESSAGES[error.code] ?? FALLBACK_MESSAGE;
+  }
+  return FALLBACK_MESSAGE;
+}
