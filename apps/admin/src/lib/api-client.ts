@@ -78,8 +78,33 @@ function post<T>(path: string, body?: unknown, extraHeaders?: Record<string, str
   });
 }
 
+function get<T>(path: string, extraHeaders?: Record<string, string>): Promise<T> {
+  return request<T>(path, { method: "GET", headers: extraHeaders });
+}
+
+function patch<T>(path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> {
+  return request<T>(path, {
+    method: "PATCH",
+    headers: extraHeaders,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+function del<T>(path: string, extraHeaders?: Record<string, string>): Promise<T> {
+  return request<T>(path, { method: "DELETE", headers: extraHeaders });
+}
+
 function authHeader(accessToken: string): Record<string, string> {
   return { Authorization: `Bearer ${accessToken}` };
+}
+
+function toQueryString(params: Record<string, string | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") search.set(key, value);
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : "";
 }
 
 // --- Step 1: password check --------------------------------------------
@@ -126,4 +151,205 @@ export function refreshSession(): Promise<{ accessToken: string }> {
 
 export function logoutSession(): Promise<void> {
   return post<void>("/auth/logout", undefined, { "x-csrf-token": readCsrfCookie() });
+}
+
+// --- Self-service password change (specs/staff-management.md #7) ----------
+export function changeOwnPassword(
+  accessToken: string,
+  input: { currentPassword: string; newPassword: string }
+): Promise<void> {
+  return post<void>("/auth/change-password", input, authHeader(accessToken));
+}
+
+// --- Staff management (specs/staff-management.md) — Owner-role only, apart
+// from changeOwnPassword above. Every call takes the caller's accessToken
+// explicitly (same pattern as totpEnroll/totpConfirm) since this module has
+// no React context of its own.
+export const STAFF_ROLES = ["owner", "manager", "order_desk", "packer", "support", "content_editor"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+export type StaffAccount = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  role: StaffRole;
+  active: boolean;
+  totpEnabled: boolean;
+  createdAt: string;
+};
+
+export function listStaffAccounts(accessToken: string): Promise<StaffAccount[]> {
+  return get<StaffAccount[]>("/admin/staff", authHeader(accessToken));
+}
+
+export function createStaffAccount(
+  accessToken: string,
+  input: { email: string | null; phone: string | null; role: StaffRole; temporaryPassword: string }
+): Promise<StaffAccount> {
+  return post<StaffAccount>("/admin/staff", input, authHeader(accessToken));
+}
+
+export function changeStaffRole(accessToken: string, staffAccountId: string, role: StaffRole): Promise<StaffAccount> {
+  return patch<StaffAccount>(`/admin/staff/${staffAccountId}/role`, { role }, authHeader(accessToken));
+}
+
+export function deactivateStaffAccount(accessToken: string, staffAccountId: string): Promise<StaffAccount> {
+  return post<StaffAccount>(`/admin/staff/${staffAccountId}/deactivate`, undefined, authHeader(accessToken));
+}
+
+export function reactivateStaffAccount(accessToken: string, staffAccountId: string): Promise<StaffAccount> {
+  return post<StaffAccount>(`/admin/staff/${staffAccountId}/reactivate`, undefined, authHeader(accessToken));
+}
+
+export function forceTotpReset(accessToken: string, staffAccountId: string): Promise<StaffAccount> {
+  return post<StaffAccount>(`/admin/staff/${staffAccountId}/force-totp-reset`, undefined, authHeader(accessToken));
+}
+
+// --- Catalog (specs/catalog.md) — product/variant management. Reads
+// (list/detail) are open to any authenticated staff role (view-only roles
+// per the PRD permissions table); writes are role-gated server-side to
+// owner/manager/content_editor and simply 403 for anyone else — the UI
+// handles that defensively (see copyForApiError in ./api-errors) rather than
+// trying to duplicate the role table client-side.
+export type ProductStatus = "draft" | "published" | "scheduled";
+
+export type AdminProduct = {
+  id: string;
+  slug: string;
+  categoryId: string;
+  titleBn: string | null;
+  titleEn: string | null;
+  descriptionBn: string | null;
+  descriptionEn: string | null;
+  fit: string | null;
+  fabricComposition: string | null;
+  fabricWeightGsm: number | null;
+  careNotesBn: string | null;
+  careNotesEn: string | null;
+  qcDate: string | null;
+  qcStitchingNotes: string | null;
+  sizeChartId: string | null;
+  status: ProductStatus;
+  scheduledPublishAt: string | null;
+  metaTitleBn: string | null;
+  metaTitleEn: string | null;
+  metaDescriptionBn: string | null;
+  metaDescriptionEn: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminVariant = {
+  id: string;
+  productId: string;
+  sku: string;
+  size: string;
+  colour: string;
+  pricePoisha: number;
+  compareAtPricePoisha: number | null;
+  active: boolean;
+};
+
+export type Category = { id: string; slug: string; nameBn: string; nameEn: string };
+
+export type ProductForAdmin = { product: AdminProduct; variants: AdminVariant[]; images: unknown[] };
+
+export type CreateProductInput = {
+  slug: string;
+  categoryId: string;
+  titleBn?: string;
+  titleEn?: string;
+  descriptionBn?: string;
+  descriptionEn?: string;
+  fit?: string;
+  fabricComposition?: string;
+  fabricWeightGsm?: number;
+  careNotesBn?: string;
+  careNotesEn?: string;
+  qcDate?: string;
+  qcStitchingNotes?: string;
+};
+
+export type UpdateProductInput = Partial<CreateProductInput>;
+
+export type CreateVariantInput = {
+  sku: string;
+  size: string;
+  colour: string;
+  pricePoisha: number;
+  compareAtPricePoisha?: number;
+};
+
+export type UpdateVariantInput = Partial<CreateVariantInput>;
+
+// The six fixed R1 categories — public, unauthenticated endpoint
+// (apps/api/src/modules/catalog/interface/catalog.controller.ts).
+export function listCategories(): Promise<Category[]> {
+  return get<Category[]>("/catalog/categories");
+}
+
+/**
+ * NOTE — this endpoint is specced (specs/catalog.md "Admin API": `GET
+ * /admin/catalog/products`) but, as of this pass, apps/api's
+ * CatalogAdminController does not actually implement it: the controller only
+ * exposes `GET /admin/catalog/products/:id` (see
+ * apps/api/src/modules/catalog/interface/catalog-admin.controller.ts). The
+ * repository layer already supports listing every status
+ * (ProductRepository#list / ProductListFilter in
+ * domain/ports/product.repository.ts), so this is a small wiring gap, not a
+ * design gap — but until a GET list route + use case is added server-side,
+ * this call will 404 and the product list screen will show its error state.
+ * Query shape here mirrors ProductListFilter so it should need no changes
+ * once the route ships.
+ */
+export function listAdminProducts(
+  accessToken: string,
+  filter: { status?: ProductStatus; categoryId?: string } = {}
+): Promise<AdminProduct[]> {
+  const qs = toQueryString({ status: filter.status, categoryId: filter.categoryId });
+  return get<AdminProduct[]>(`/admin/catalog/products${qs}`, authHeader(accessToken));
+}
+
+export function getAdminProduct(accessToken: string, productId: string): Promise<ProductForAdmin> {
+  return get<ProductForAdmin>(`/admin/catalog/products/${productId}`, authHeader(accessToken));
+}
+
+export function createAdminProduct(accessToken: string, input: CreateProductInput): Promise<AdminProduct> {
+  return post<AdminProduct>("/admin/catalog/products", input, authHeader(accessToken));
+}
+
+export function updateAdminProduct(
+  accessToken: string,
+  productId: string,
+  input: UpdateProductInput
+): Promise<void> {
+  return patch<void>(`/admin/catalog/products/${productId}`, input, authHeader(accessToken));
+}
+
+export function publishAdminProduct(accessToken: string, productId: string): Promise<void> {
+  return post<void>(`/admin/catalog/products/${productId}/publish`, undefined, authHeader(accessToken));
+}
+
+export function unpublishAdminProduct(accessToken: string, productId: string): Promise<void> {
+  return post<void>(`/admin/catalog/products/${productId}/unpublish`, undefined, authHeader(accessToken));
+}
+
+export function createAdminVariant(
+  accessToken: string,
+  productId: string,
+  input: CreateVariantInput
+): Promise<AdminVariant> {
+  return post<AdminVariant>(`/admin/catalog/products/${productId}/variants`, input, authHeader(accessToken));
+}
+
+export function updateAdminVariant(
+  accessToken: string,
+  variantId: string,
+  input: UpdateVariantInput
+): Promise<void> {
+  return patch<void>(`/admin/catalog/variants/${variantId}`, input, authHeader(accessToken));
+}
+
+export function deactivateAdminVariant(accessToken: string, variantId: string): Promise<void> {
+  return del<void>(`/admin/catalog/variants/${variantId}`, authHeader(accessToken));
 }
