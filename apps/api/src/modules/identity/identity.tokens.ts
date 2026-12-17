@@ -7,6 +7,5 @@ export const IDENTITY_TOKENS = {
   TotpService: Symbol("TotpService"),
   TokenService: Symbol("TokenService"),
   SmsGateway: Symbol("SmsGateway"),
-  RateLimiter: Symbol("RateLimiter"),
   Config: Symbol("IdentityConfig"),
 } as const;

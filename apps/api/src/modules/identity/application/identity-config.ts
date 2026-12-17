@@ -1,4 +1,4 @@
-import type { RateLimitPolicy } from "../domain/ports/rate-limiter";
+import type { RateLimitPolicy } from "../../shared/domain/rate-limiter";
 
 /**
  * All the "(proposed, confirm before building)" numbers from specs/auth.md

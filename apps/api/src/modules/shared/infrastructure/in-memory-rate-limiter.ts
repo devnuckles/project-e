@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { RateLimiter, RateLimitPolicy } from "../domain/ports/rate-limiter";
+import type { RateLimiter, RateLimitPolicy } from "../domain/rate-limiter";
 
 interface Bucket {
   count: number;

@@ -1,10 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AUDIT_LOG_REPOSITORY } from "../../shared/audit-log.tokens";
 import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
+import type { RateLimiter } from "../../shared/domain/rate-limiter";
+import { RATE_LIMITER } from "../../shared/rate-limiter.tokens";
 import { IDENTITY_TOKENS } from "../identity.tokens";
 import { AccountLockedError, InvalidCredentialsError } from "../domain/identity.errors";
 import type { PasswordHasher } from "../domain/ports/password-hasher";
-import type { RateLimiter } from "../domain/ports/rate-limiter";
 import type { StaffAccountRepository } from "../domain/ports/staff-account.repository";
 import type { TokenService } from "../domain/ports/token.service";
 import type { IdentityConfig } from "./identity-config";
@@ -38,7 +39,7 @@ export class StaffLoginPasswordStep {
   constructor(
     @Inject(IDENTITY_TOKENS.StaffAccountRepository) private readonly staffAccounts: StaffAccountRepository,
     @Inject(IDENTITY_TOKENS.PasswordHasher) private readonly passwordHasher: PasswordHasher,
-    @Inject(IDENTITY_TOKENS.RateLimiter) private readonly rateLimiter: RateLimiter,
+    @Inject(RATE_LIMITER) private readonly rateLimiter: RateLimiter,
     @Inject(IDENTITY_TOKENS.TokenService) private readonly tokens: TokenService,
     @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository,
     private readonly issueSession: IssueSession,

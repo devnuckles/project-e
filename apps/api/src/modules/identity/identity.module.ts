@@ -13,7 +13,6 @@ import { StaffLoginTotpStep } from "./application/staff-login-totp-step";
 import { VerifyCustomerOtp } from "./application/verify-customer-otp";
 import { BunPasswordHasher } from "./infrastructure/bun-password-hasher";
 import { HmacSecretHasher } from "./infrastructure/hmac-secret-hasher";
-import { InMemoryRateLimiter } from "./infrastructure/in-memory-rate-limiter";
 import { LoggingSmsGateway } from "./infrastructure/logging-sms-gateway";
 import { NestJwtTokenService } from "./infrastructure/nest-jwt-token.service";
 import { OtplibTotpService } from "./infrastructure/otplib-totp.service";
@@ -66,8 +65,9 @@ const identityConfigProvider: Provider = {
 /**
  * Identity bounded context (specs/auth.md). Ports are bound to adapters
  * here — nowhere else in the module imports a concrete infrastructure
- * class directly, so swapping e.g. InMemoryRateLimiter for a Redis-backed
- * one later touches only this file.
+ * class directly. RateLimiter is bound once in SharedModule (it's not
+ * Identity-specific — Ordering's checkout rate limits use the same port)
+ * and injected here via the shared RATE_LIMITER token.
  */
 @Module({
   imports: [
@@ -84,7 +84,6 @@ const identityConfigProvider: Provider = {
     { provide: IDENTITY_TOKENS.TotpService, useClass: OtplibTotpService },
     { provide: IDENTITY_TOKENS.TokenService, useClass: NestJwtTokenService },
     { provide: IDENTITY_TOKENS.SmsGateway, useClass: LoggingSmsGateway },
-    { provide: IDENTITY_TOKENS.RateLimiter, useClass: InMemoryRateLimiter },
     IssueSession,
     StaffLoginPasswordStep,
     StaffLoginTotpStep,

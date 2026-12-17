@@ -10,7 +10,7 @@ import type { PasswordHasher } from "../../domain/ports/password-hasher";
 import type { SecretHasher } from "../../domain/ports/secret-hasher";
 import type { GeneratedTotpSecret, TotpService } from "../../domain/ports/totp.service";
 import type { AccessTokenClaims, PendingLoginClaims, TokenService } from "../../domain/ports/token.service";
-import type { RateLimitPolicy, RateLimiter } from "../../domain/ports/rate-limiter";
+import type { RateLimitPolicy, RateLimiter } from "../../../shared/domain/rate-limiter";
 import type { SmsGateway } from "../../domain/ports/sms-gateway";
 
 /**

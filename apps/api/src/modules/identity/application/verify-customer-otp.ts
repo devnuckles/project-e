@@ -1,10 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AUDIT_LOG_REPOSITORY } from "../../shared/audit-log.tokens";
 import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
+import type { RateLimiter } from "../../shared/domain/rate-limiter";
+import { RATE_LIMITER } from "../../shared/rate-limiter.tokens";
 import { IDENTITY_TOKENS } from "../identity.tokens";
 import { InvalidOtpCodeError } from "../domain/identity.errors";
 import type { OtpCodeRepository } from "../domain/ports/otp-code.repository";
-import type { RateLimiter } from "../domain/ports/rate-limiter";
 import type { SecretHasher } from "../domain/ports/secret-hasher";
 import type { IdentityConfig } from "./identity-config";
 import { IssueSession } from "./issue-session";
@@ -34,7 +35,7 @@ export class VerifyCustomerOtp {
   constructor(
     @Inject(IDENTITY_TOKENS.OtpCodeRepository) private readonly otpCodes: OtpCodeRepository,
     @Inject(IDENTITY_TOKENS.SecretHasher) private readonly secretHasher: SecretHasher,
-    @Inject(IDENTITY_TOKENS.RateLimiter) private readonly rateLimiter: RateLimiter,
+    @Inject(RATE_LIMITER) private readonly rateLimiter: RateLimiter,
     @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository,
     private readonly issueSession: IssueSession,
     @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig
