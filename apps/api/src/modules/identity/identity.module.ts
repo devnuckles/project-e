@@ -1,6 +1,7 @@
 import { Module, type Provider } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
+import { CompleteTotpSetup } from "./application/complete-totp-setup";
 import { ConfirmTotpEnrollment } from "./application/confirm-totp-enrollment";
 import { EnrollTotp } from "./application/enroll-totp";
 import type { IdentityConfig } from "./application/identity-config";
@@ -10,6 +11,7 @@ import { RefreshSession } from "./application/refresh-session";
 import { RequestCustomerOtp } from "./application/request-customer-otp";
 import { StaffLoginPasswordStep } from "./application/staff-login-password-step";
 import { StaffLoginTotpStep } from "./application/staff-login-totp-step";
+import { StartTotpSetup } from "./application/start-totp-setup";
 import { VerifyCustomerOtp } from "./application/verify-customer-otp";
 import { BunPasswordHasher } from "./infrastructure/bun-password-hasher";
 import { HmacSecretHasher } from "./infrastructure/hmac-secret-hasher";
@@ -89,6 +91,8 @@ const identityConfigProvider: Provider = {
     StaffLoginTotpStep,
     EnrollTotp,
     ConfirmTotpEnrollment,
+    StartTotpSetup,
+    CompleteTotpSetup,
     RequestCustomerOtp,
     VerifyCustomerOtp,
     RefreshSession,

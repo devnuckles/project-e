@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request, Response } from "express";
+import { CompleteTotpSetup } from "../application/complete-totp-setup";
 import { ConfirmTotpEnrollment } from "../application/confirm-totp-enrollment";
 import { EnrollTotp } from "../application/enroll-totp";
 import { Logout } from "../application/logout";
@@ -18,11 +19,13 @@ import { RefreshSession } from "../application/refresh-session";
 import { RequestCustomerOtp } from "../application/request-customer-otp";
 import { StaffLoginPasswordStep } from "../application/staff-login-password-step";
 import { StaffLoginTotpStep } from "../application/staff-login-totp-step";
+import { StartTotpSetup } from "../application/start-totp-setup";
 import { VerifyCustomerOtp } from "../application/verify-customer-otp";
 import { RequestCustomerOtpDto, VerifyCustomerOtpDto } from "./dto/customer-otp.dto";
 import { StaffLoginDto, StaffLoginTotpDto } from "./dto/staff-login.dto";
-import { ConfirmTotpDto } from "./dto/totp.dto";
+import { CompleteTotpSetupDto, ConfirmTotpDto, StartTotpSetupDto } from "./dto/totp.dto";
 import { clearSessionCookies, REFRESH_TOKEN_COOKIE, setSessionCookies } from "./cookies";
+import { AllowMustReenrollTotp } from "./guards/allow-must-reenroll-totp.decorator";
 import { CsrfGuard } from "./guards/csrf.guard";
 import { CurrentUser } from "./guards/current-user.decorator";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard";
@@ -36,6 +39,8 @@ export class IdentityController {
     private readonly staffLoginTotpStep: StaffLoginTotpStep,
     private readonly enrollTotp: EnrollTotp,
     private readonly confirmTotpEnrollment: ConfirmTotpEnrollment,
+    private readonly startTotpSetup: StartTotpSetup,
+    private readonly completeTotpSetup: CompleteTotpSetup,
     private readonly requestCustomerOtp: RequestCustomerOtp,
     private readonly verifyCustomerOtp: VerifyCustomerOtp,
     private readonly refreshSession: RefreshSession,
@@ -85,6 +90,7 @@ export class IdentityController {
 
   @Post("staff/totp/enroll")
   @UseGuards(JwtAuthGuard)
+  @AllowMustReenrollTotp()
   @ApiOperation({ summary: "Generate TOTP secret + backup codes for the authenticated staff account" })
   async enroll(
     @CurrentUser() user: AccessTokenClaims
@@ -94,10 +100,42 @@ export class IdentityController {
 
   @Post("staff/totp/confirm")
   @UseGuards(JwtAuthGuard)
+  @AllowMustReenrollTotp()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Confirm enrollment with one valid code" })
   async confirm(@CurrentUser() user: AccessTokenClaims, @Body() dto: ConfirmTotpDto): Promise<void> {
     await this.confirmTotpEnrollment.execute({ staffAccountId: user.sub, code: dto.code });
+  }
+
+  @Post("staff/totp/setup/start")
+  @ApiOperation({
+    summary:
+      "First-time enrollment, step A: generate TOTP secret + backup codes for a pending login with no TOTP enrolled yet",
+  })
+  async startSetup(
+    @Body() dto: StartTotpSetupDto
+  ): Promise<{ otpauthUri: string; backupCodes: readonly string[] }> {
+    return this.startTotpSetup.execute({ pendingLoginToken: dto.pendingLoginToken });
+  }
+
+  @Post("staff/totp/setup/confirm")
+  @ApiOperation({
+    summary: "First-time enrollment, step B: confirm one code, issues the real session (specs/auth.md Test case 1)",
+  })
+  async completeSetup(
+    @Body() dto: CompleteTotpSetupDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<{ accessToken: string; mustReenrollTotp: boolean }> {
+    const result = await this.completeTotpSetup.execute({
+      pendingLoginToken: dto.pendingLoginToken,
+      code: dto.code,
+      ip: clientIp(req),
+      userAgent: req.headers["user-agent"] ?? null,
+      now: new Date(),
+    });
+    setSessionCookies(res, result.refreshToken, result.refreshTokenExpiresAt);
+    return { accessToken: result.accessToken, mustReenrollTotp: result.mustReenrollTotp };
   }
 
   @Post("customer/otp/request")
