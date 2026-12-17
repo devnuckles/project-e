@@ -6,6 +6,19 @@ const nextConfig = {
   output: "standalone",
   images: {
     formats: ["image/avif", "image/webp"],
+    // Product photo hosts. Object storage isn't wired yet (specs/catalog.md
+    // #6 names Backblaze B2 or Cloudflare R2, not yet picked/deployed) —
+    // today's stand-in (LoggingMediaStorage) never returns a real http(s)
+    // URL, so ProductImage (apps/web/src/components/product-image.tsx)
+    // treats non-http(s) URLs as "no photo yet" rather than passing them to
+    // next/image. Add the real production CDN hostname here once object
+    // storage is chosen; the two below just cover its most likely shapes
+    // plus local dev.
+    remotePatterns: [
+      { protocol: "http", hostname: "localhost" },
+      { protocol: "https", hostname: "*.r2.dev" },
+      { protocol: "https", hostname: "*.backblazeb2.com" },
+    ],
   },
   // Workspace package resolved as TypeScript source, not pre-built.
   transpilePackages: ["@queens-export/shared"],
