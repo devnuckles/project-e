@@ -3,6 +3,8 @@
 All notable changes to Queen's Export. Format: Keep a Changelog. Versions: semantic.
 
 ## [Unreleased]
+### Added
+- `apps/admin` release-notes viewer: `GET /admin/releases` (list) and `GET /admin/releases/:version` (full text) read `docs/releases/*.md` straight off disk — those files are already the source of truth and are committed to git, so there's no database table to keep in sync. Open to any authenticated staff role. A list + detail screen under `(dashboard)` renders each note with a small fixed-template markdown reader (headings/bullets/paragraphs only — the one shape these files actually use). 4 new tests (196 total).
 
 ## [0.1.0] - 2026-12-18
 ### Added
