@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { GetVariantForOrder } from "../../catalog/application/get-variant-for-order";
+import type { FeatureFlagReader } from "../../feature-flags/domain/ports/feature-flag-reader";
+import { FEATURE_FLAGS_TOKENS } from "../../feature-flags/feature-flags.tokens";
 import { ReleaseStock } from "../../inventory/application/release-stock";
 import { ReserveStock } from "../../inventory/application/reserve-stock";
 import { SoldOutError } from "../../inventory/domain/inventory.errors";
-import { ConflictDomainError, ValidationDomainError } from "../../shared/domain/domain-error";
+import { ConflictDomainError, FeatureDisabledDomainError, ValidationDomainError } from "../../shared/domain/domain-error";
 import type { RateLimiter } from "../../shared/domain/rate-limiter";
 import { RATE_LIMITER } from "../../shared/rate-limiter.tokens";
 import { Order, type OrderProps } from "../domain/order.entity";
@@ -46,6 +48,8 @@ export interface PlaceOrderInput {
   readonly paymentMethod: PaymentMethod;
   readonly consentTermsAccepted: boolean;
   readonly consentMarketingAccepted?: boolean;
+  /** specs/checkout.md #17: the caller's authenticated customer phone (from a valid customer access token), or null for a guest request. */
+  readonly authenticatedCustomerPhone?: string | null;
   readonly ip: string;
   readonly now: Date;
 }
@@ -152,10 +156,15 @@ export class PlaceOrder {
     @Inject(ORDERING_TOKENS.Config) private readonly config: OrderingConfig,
     private readonly getVariantForOrder: GetVariantForOrder,
     private readonly reserveStock: ReserveStock,
-    private readonly releaseStock: ReleaseStock
+    private readonly releaseStock: ReleaseStock,
+    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<PlaceOrderResult> {
+    if (!input.authenticatedCustomerPhone && !(await this.featureFlags.isEnabled("checkout.guest_checkout"))) {
+      throw new FeatureDisabledDomainError("Sign in to place an order — guest checkout is currently turned off.");
+    }
+
     const ipAllowed = await this.rateLimiter.consume(
       `checkout:ip:${input.ip}`,
       this.config.checkoutRateLimit.perIp,

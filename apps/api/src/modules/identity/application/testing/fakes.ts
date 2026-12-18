@@ -13,6 +13,7 @@ import type { GeneratedTotpSecret, TotpService } from "../../domain/ports/totp.s
 import type { AccessTokenClaims, PendingLoginClaims, TokenService } from "../../domain/ports/token.service";
 import type { RateLimitPolicy, RateLimiter } from "../../../shared/domain/rate-limiter";
 import type { SmsGateway } from "../../domain/ports/sms-gateway";
+import type { FeatureFlagReader } from "../../../feature-flags/domain/ports/feature-flag-reader";
 
 /**
  * In-memory fakes for every Identity port — this is the payoff of ports and
@@ -165,6 +166,15 @@ export class FakeAuditLogRepository implements AuditLogRepository {
 
   async record(entry: AuditLogEntry): Promise<void> {
     this.entries.push(entry);
+  }
+}
+
+/** Defaults every flag to enabled, matching the real registry's defaults — tests override per-key to exercise the disabled path. */
+export class FakeFeatureFlagReader implements FeatureFlagReader {
+  constructor(private readonly overrides: Record<string, boolean> = {}) {}
+
+  async isEnabled(key: string): Promise<boolean> {
+    return this.overrides[key] ?? true;
   }
 }
 

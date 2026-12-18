@@ -31,6 +31,7 @@ Let a guest on a phone go from cart to a placed order — COD or SSLCommerz onli
 14. Rate limits apply per IP and per phone number on the checkout-submit endpoint (anti-abuse, per AGENTS.md non-negotiables).
 15. Confirmation timeout, cancellation, and stock release are owned by `specs/stock-reservation.md`; this spec only triggers reservation at order creation and does not redefine ledger mechanics.
 16. AI-drafted orders use this exact contract (#9–#11) with `ai_draft = true`; they still perform a real stock reservation (so the promise made in chat is honestly held) and appear in the admin confirmation queue tagged "AI draft" with a link to the chat for staff to approve, per the PRD's AI order-drafts rule.
+17. **Guest checkout kill switch (specs/feature-flags.md):** `POST /checkout/order` normally accepts an anonymous (guest) order. The `checkout.guest_checkout` flag, when turned off by an Owner, requires the request to carry a valid customer access token (`subjectType: "customer"`, from `specs/auth.md` #10's phone-OTP login) — an anonymous request is rejected with `FEATURE_DISABLED` instead of placing an order. Defaults to on; today's behaviour is unchanged until an Owner turns it off.
 
 ## Data and API (tables, endpoints, events)
 **Money note:** PRD requires one whole-taka (৳) price per item on every channel for *display*. Internally all monetary fields are stored as integers in poisha (৳1 = 100 poisha) per AGENTS.md, converted to whole-taka strings only at render time.

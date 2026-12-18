@@ -40,6 +40,7 @@ const DOMAIN_ERROR_STATUS: Record<string, HttpStatus> = {
   RATE_LIMITED: HttpStatus.TOO_MANY_REQUESTS,
   ORDER_NOT_FOUND: HttpStatus.NOT_FOUND,
   ORDER_NOT_PAYABLE: HttpStatus.CONFLICT,
+  FEATURE_DISABLED: HttpStatus.FORBIDDEN,
 };
 
 /**

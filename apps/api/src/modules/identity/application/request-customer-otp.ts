@@ -1,5 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
+import { FeatureDisabledDomainError } from "../../shared/domain/domain-error";
+import type { FeatureFlagReader } from "../../feature-flags/domain/ports/feature-flag-reader";
+import { FEATURE_FLAGS_TOKENS } from "../../feature-flags/feature-flags.tokens";
 import { IDENTITY_TOKENS } from "../identity.tokens";
 import type { RateLimiter } from "../../shared/domain/rate-limiter";
 import { RATE_LIMITER } from "../../shared/rate-limiter.tokens";
@@ -29,10 +32,15 @@ export class RequestCustomerOtp {
     @Inject(IDENTITY_TOKENS.SecretHasher) private readonly secretHasher: SecretHasher,
     @Inject(RATE_LIMITER) private readonly rateLimiter: RateLimiter,
     @Inject(IDENTITY_TOKENS.SmsGateway) private readonly smsGateway: SmsGateway,
-    @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig
+    @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig,
+    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader
   ) {}
 
   async execute(input: RequestCustomerOtpInput): Promise<void> {
+    if (!(await this.featureFlags.isEnabled("auth.customer_otp_login"))) {
+      throw new FeatureDisabledDomainError("Sign-in by phone code is currently turned off.");
+    }
+
     const phoneAllowed = await this.rateLimiter.consume(
       `otp:phone:${input.phone}`,
       this.config.otpRequestRateLimit.perPhone,

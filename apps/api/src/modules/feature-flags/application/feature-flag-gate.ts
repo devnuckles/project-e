@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { FeatureFlagDefinition } from "../domain/feature-flag-registry";
+import type { FeatureFlagReader } from "../domain/ports/feature-flag-reader";
 import type { FeatureFlagRepository } from "../domain/ports/feature-flag.repository";
 import { FEATURE_FLAGS_TOKENS } from "../feature-flags.tokens";
 
@@ -10,7 +11,7 @@ import { FEATURE_FLAGS_TOKENS } from "../feature-flags.tokens";
  * key with no stored override yet — that's expected, not an error.
  */
 @Injectable()
-export class FeatureFlagGate {
+export class FeatureFlagGate implements FeatureFlagReader {
   constructor(
     @Inject(FEATURE_FLAGS_TOKENS.Repository) private readonly repository: FeatureFlagRepository,
     @Inject(FEATURE_FLAGS_TOKENS.Registry) private readonly registry: readonly FeatureFlagDefinition[]

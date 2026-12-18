@@ -1,6 +1,7 @@
-import { Module, type Provider } from "@nestjs/common";
+import { forwardRef, Module, type Provider } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
+import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
 import { ChangeOwnPassword } from "./application/change-own-password";
 import { ChangeStaffRole } from "./application/change-staff-role";
 import { CompleteTotpSetup } from "./application/complete-totp-setup";
@@ -82,6 +83,7 @@ const identityConfigProvider: Provider = {
 @Module({
   imports: [
     JwtModule.register({}), // secrets/expiry are passed per-call by NestJwtTokenService
+    forwardRef(() => FeatureFlagsModule),
   ],
   controllers: [IdentityController, StaffManagementController],
   providers: [

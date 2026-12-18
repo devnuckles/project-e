@@ -1,4 +1,4 @@
-import { Module, type Provider } from "@nestjs/common";
+import { forwardRef, Module, type Provider } from "@nestjs/common";
 import type { Pool } from "pg";
 import { IdentityModule } from "../identity/identity.module";
 import { PG_POOL } from "../shared/infrastructure/pg-pool.provider";
@@ -17,13 +17,14 @@ const repositoryProvider: Provider = {
 };
 
 /**
- * specs/feature-flags.md. Exports FeatureFlagGate so a future consuming
- * module (e.g. a courier-booking module reading specs/courier-booking.md's
- * Pathao/Steadfast toggle) can inject it without reaching into this
- * module's internals.
+ * specs/feature-flags.md. Exports FEATURE_FLAGS_TOKENS.Reader (bound to
+ * FeatureFlagGate) so a consuming module (Ordering's guest-checkout check,
+ * Identity's customer-OTP-login check, and a future courier-booking module
+ * reading specs/courier-booking.md's Pathao/Steadfast toggle) depends on
+ * the FeatureFlagReader port, not this module's concrete class.
  */
 @Module({
-  imports: [IdentityModule],
+  imports: [forwardRef(() => IdentityModule)],
   controllers: [FeatureFlagsAdminController],
   providers: [
     repositoryProvider,
@@ -31,7 +32,8 @@ const repositoryProvider: Provider = {
     ListFeatureFlags,
     SetFeatureFlag,
     FeatureFlagGate,
+    { provide: FEATURE_FLAGS_TOKENS.Reader, useExisting: FeatureFlagGate },
   ],
-  exports: [FeatureFlagGate],
+  exports: [FEATURE_FLAGS_TOKENS.Reader],
 })
 export class FeatureFlagsModule {}

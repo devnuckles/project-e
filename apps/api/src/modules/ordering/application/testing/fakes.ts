@@ -1,4 +1,5 @@
 import type { AuditLogEntry, AuditLogRepository } from "../../../shared/domain/audit-log.entity";
+import type { FeatureFlagReader } from "../../../feature-flags/domain/ports/feature-flag-reader";
 import { Order, type OrderProps } from "../../domain/order.entity";
 import { OrderItem, type OrderItemProps } from "../../domain/order-item.entity";
 import type {
@@ -286,6 +287,15 @@ export class FakeAuditLogRepository implements AuditLogRepository {
 
   async record(entry: AuditLogEntry): Promise<void> {
     this.entries.push(entry);
+  }
+}
+
+/** Defaults every flag to enabled, matching the real registry's defaults — tests override per-key to exercise the disabled path. */
+export class FakeFeatureFlagReader implements FeatureFlagReader {
+  constructor(private readonly overrides: Record<string, boolean> = {}) {}
+
+  async isEnabled(key: string): Promise<boolean> {
+    return this.overrides[key] ?? true;
   }
 }
 

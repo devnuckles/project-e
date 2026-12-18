@@ -27,8 +27,10 @@ import {
   UnsupportedDeliveryZoneError,
   VariantNotPurchasableError,
 } from "../domain/ordering.errors";
+import { FeatureDisabledDomainError } from "../../shared/domain/domain-error";
 import {
   FakeDeliveryZoneRepository,
+  FakeFeatureFlagReader,
   FakeOrderNumberSequenceRepository,
   FakeOrderRepository,
   FakeOrderingUnitOfWork,
@@ -62,7 +64,10 @@ class RacingOrderRepository extends FakeOrderRepository {
   }
 }
 
-function setup(options?: { config?: Partial<Parameters<typeof buildOrderingConfig>[0]> }) {
+function setup(options?: {
+  config?: Partial<Parameters<typeof buildOrderingConfig>[0]>;
+  featureFlags?: FakeFeatureFlagReader;
+}) {
   const products = new FakeProductRepository();
   const variants = new FakeProductVariantRepository();
   const getVariantForOrder = new GetVariantForOrder(variants, products);
@@ -90,7 +95,8 @@ function setup(options?: { config?: Partial<Parameters<typeof buildOrderingConfi
     config,
     getVariantForOrder,
     reserveStock,
-    releaseStock
+    releaseStock,
+    options?.featureFlags ?? new FakeFeatureFlagReader()
   );
 
   // Seed one purchasable variant and a Dhaka zone by default.
@@ -463,7 +469,8 @@ describe("PlaceOrder", () => {
       config,
       getVariantForOrder,
       reserveStock,
-      releaseStock
+      releaseStock,
+      new FakeFeatureFlagReader()
     );
 
     // Simulate the winner's own, already-committed ReserveStock call —
@@ -488,6 +495,27 @@ describe("PlaceOrder", () => {
     expect(releaseEntries).toHaveLength(1);
   });
 
+  it("specs/checkout.md #17: rejects a guest order when checkout.guest_checkout is turned off", async () => {
+    const { placeOrder } = setup({ featureFlags: new FakeFeatureFlagReader({ "checkout.guest_checkout": false }) });
+
+    await expect(
+      placeOrder.execute({ ...baseInput, source: "website", idempotencyKey: "key-guest-blocked" })
+    ).rejects.toThrow(FeatureDisabledDomainError);
+  });
+
+  it("specs/checkout.md #17: still allows an authenticated customer to check out when checkout.guest_checkout is off", async () => {
+    const { placeOrder } = setup({ featureFlags: new FakeFeatureFlagReader({ "checkout.guest_checkout": false }) });
+
+    const result = await placeOrder.execute({
+      ...baseInput,
+      source: "website",
+      idempotencyKey: "key-authenticated-ok",
+      authenticatedCustomerPhone: "+8801712345678",
+    });
+
+    expect(result.order.status).toBe("pending_confirmation");
+  });
+
   it("per-IP rate limiting rejects a checkout attempt once the limit is consumed", async () => {
     const { orders, deliveryZones, phoneBlocklist, config, variants, products, variantStock, stockLedger } = setup();
     const identities = new FakeVariantIdentityReader();
@@ -508,7 +536,8 @@ describe("PlaceOrder", () => {
       config,
       getVariantForOrder,
       reserveStock,
-      releaseStock
+      releaseStock,
+      new FakeFeatureFlagReader()
     );
 
     await expect(

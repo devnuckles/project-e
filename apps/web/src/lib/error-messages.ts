@@ -8,6 +8,8 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   RATE_LIMITED: "Too many attempts — please wait a bit and try again.",
   INVALID_OTP_CODE: "That code isn't right or has expired. Check and try again, or request a new one.",
   NETWORK_ERROR: "We couldn't reach the server. Check your connection and try again.",
+  // specs/auth.md #15 / specs/feature-flags.md: an Owner turned sign-in by phone code off.
+  FEATURE_DISABLED: "Sign-in by phone code is temporarily unavailable. Please try again later.",
 };
 
 const FALLBACK_MESSAGE = "Something went wrong. Please try again.";

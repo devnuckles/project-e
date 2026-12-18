@@ -8,8 +8,21 @@ export interface FeatureFlagDefinition {
 /**
  * specs/feature-flags.md #1: a flag only exists once a feature registers it
  * here — PUT /admin/feature-flags/:key 404s for any key not listed, it is
- * never created on the fly. Empty today; the first entries arrive with
- * whichever feature needs an Owner-toggleable on/off switch next (the
- * spec's own example: specs/courier-booking.md's Pathao/Steadfast choice).
+ * never created on the fly.
  */
-export const FEATURE_FLAG_REGISTRY: readonly FeatureFlagDefinition[] = [];
+export const FEATURE_FLAG_REGISTRY: readonly FeatureFlagDefinition[] = [
+  {
+    key: "checkout.guest_checkout",
+    label: "Guest checkout",
+    description:
+      "Allow placing an order without signing in first (specs/checkout.md #17). Turning this off requires every customer to sign in by phone code before checking out.",
+    defaultEnabled: true,
+  },
+  {
+    key: "auth.customer_otp_login",
+    label: "Customer sign-in by phone code",
+    description:
+      "Allow customers to sign in with a phone number + OTP code (specs/auth.md #15). Turning this off disables both the request-code and verify-code endpoints; staff login is unaffected.",
+    defaultEnabled: true,
+  },
+];

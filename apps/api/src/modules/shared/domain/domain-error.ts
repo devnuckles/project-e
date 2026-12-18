@@ -23,3 +23,8 @@ export class ConflictDomainError extends DomainError {
 export class ValidationDomainError extends DomainError {
   readonly code = "VALIDATION";
 }
+
+/** A feature-flagged capability is currently turned off (specs/feature-flags.md) — not a client input error. */
+export class FeatureDisabledDomainError extends DomainError {
+  readonly code = "FEATURE_DISABLED";
+}

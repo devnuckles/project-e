@@ -1,6 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AUDIT_LOG_REPOSITORY } from "../../shared/audit-log.tokens";
 import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
+import { FeatureDisabledDomainError } from "../../shared/domain/domain-error";
+import type { FeatureFlagReader } from "../../feature-flags/domain/ports/feature-flag-reader";
+import { FEATURE_FLAGS_TOKENS } from "../../feature-flags/feature-flags.tokens";
 import type { RateLimiter } from "../../shared/domain/rate-limiter";
 import { RATE_LIMITER } from "../../shared/rate-limiter.tokens";
 import { IDENTITY_TOKENS } from "../identity.tokens";
@@ -38,10 +41,15 @@ export class VerifyCustomerOtp {
     @Inject(RATE_LIMITER) private readonly rateLimiter: RateLimiter,
     @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository,
     private readonly issueSession: IssueSession,
-    @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig
+    @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig,
+    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader
   ) {}
 
   async execute(input: VerifyCustomerOtpInput): Promise<VerifyCustomerOtpResult> {
+    if (!(await this.featureFlags.isEnabled("auth.customer_otp_login"))) {
+      throw new FeatureDisabledDomainError("Sign-in by phone code is currently turned off.");
+    }
+
     const allowed = await this.rateLimiter.consume(
       `otp-verify:phone:${input.phone}`,
       this.config.otpVerifyRateLimit,

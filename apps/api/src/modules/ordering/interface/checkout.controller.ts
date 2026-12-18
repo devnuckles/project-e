@@ -1,6 +1,8 @@
-import { BadRequestException, Body, Controller, HttpCode, HttpStatus, Post, Req } from "@nestjs/common";
+import { BadRequestException, Body, Controller, HttpCode, HttpStatus, Inject, Post, Req } from "@nestjs/common";
 import { ApiHeader, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
+import type { TokenService } from "../../identity/domain/ports/token.service";
+import { IDENTITY_TOKENS } from "../../identity/identity.tokens";
 import { GetCheckoutQuote } from "../application/get-checkout-quote";
 import { PlaceOrder } from "../application/place-order";
 import { toOrderResponse, type OrderResponse } from "../application/ordering-read-models";
@@ -21,7 +23,8 @@ import { PlaceOrderDto } from "./dto/place-order.dto";
 export class CheckoutController {
   constructor(
     private readonly getCheckoutQuote: GetCheckoutQuote,
-    private readonly placeOrder: PlaceOrder
+    private readonly placeOrder: PlaceOrder,
+    @Inject(IDENTITY_TOKENS.TokenService) private readonly tokens: TokenService
   ) {}
 
   @Post("quote")
@@ -57,6 +60,7 @@ export class CheckoutController {
       paymentMethod: dto.paymentMethod,
       consentTermsAccepted: dto.consentTermsAccepted,
       consentMarketingAccepted: dto.consentMarketingAccepted,
+      authenticatedCustomerPhone: this.authenticatedCustomerPhone(req),
       ip: clientIp(req),
       now: new Date(),
     });
@@ -65,6 +69,21 @@ export class CheckoutController {
       order: new Order(result.order),
       items: result.items.map((item) => new OrderItem(item)),
     });
+  }
+
+  /**
+   * specs/checkout.md #17: checkout stays public (no @UseGuards here) —
+   * guest checkout is the default. A customer who did sign in may still
+   * send their access token, which this reads optimistically: a missing or
+   * invalid token is treated as "guest", never rejected here. Whether a
+   * guest is actually allowed to proceed is PlaceOrder's own call, based on
+   * the `checkout.guest_checkout` flag.
+   */
+  private authenticatedCustomerPhone(req: Request): string | null {
+    const header = req.headers.authorization;
+    if (!header?.startsWith("Bearer ")) return null;
+    const claims = this.tokens.verifyAccessToken(header.slice("Bearer ".length));
+    return claims?.subjectType === "customer" ? claims.sub : null;
   }
 }
 

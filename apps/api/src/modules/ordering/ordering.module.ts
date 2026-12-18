@@ -2,6 +2,8 @@ import { Module, type Provider } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Pool } from "pg";
 import { CatalogModule } from "../catalog/catalog.module";
+import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
+import { IdentityModule } from "../identity/identity.module";
 import { InventoryModule } from "../inventory/inventory.module";
 import { PG_POOL } from "../shared/infrastructure/pg-pool.provider";
 import { CancelOrder } from "./application/cancel-order";
@@ -90,7 +92,7 @@ const orderRepositoryProvider: Provider = {
  * `ReserveStock`/`ReleaseStock`/etc.
  */
 @Module({
-  imports: [InventoryModule, CatalogModule],
+  imports: [InventoryModule, CatalogModule, IdentityModule, FeatureFlagsModule],
   controllers: [CheckoutController, OrdersController, PaymentsController, OrdersAdminController],
   providers: [
     orderingConfigProvider,
