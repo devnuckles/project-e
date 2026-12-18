@@ -247,6 +247,7 @@ export function buildProduct(overrides: Partial<ProductProps> & { id: string }):
     fit: null,
     fabricComposition: null,
     fabricWeightGsm: null,
+    shippingWeightGrams: null,
     careNotesBn: null,
     careNotesEn: null,
     qcDate: null,

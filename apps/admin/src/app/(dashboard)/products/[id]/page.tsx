@@ -42,6 +42,7 @@ function toFormState(product: AdminProduct): ProductFormInput {
     fit: product.fit ?? "",
     fabricComposition: product.fabricComposition ?? "",
     fabricWeightGsm: product.fabricWeightGsm ? String(product.fabricWeightGsm) : "",
+    shippingWeightGrams: product.shippingWeightGrams ? String(product.shippingWeightGrams) : "",
     careNotesBn: product.careNotesBn ?? "",
     careNotesEn: product.careNotesEn ?? "",
     qcDate: product.qcDate ? product.qcDate.slice(0, 10) : "",
@@ -131,6 +132,7 @@ export default function ProductDetailPage() {
         fit: data.fit || undefined,
         fabricComposition: data.fabricComposition || undefined,
         fabricWeightGsm: data.fabricWeightGsm ? Number(data.fabricWeightGsm) : undefined,
+        shippingWeightGrams: data.shippingWeightGrams ? Number(data.shippingWeightGrams) : undefined,
         careNotesBn: data.careNotesBn || undefined,
         careNotesEn: data.careNotesEn || undefined,
         qcDate: data.qcDate || undefined,
@@ -281,6 +283,18 @@ export default function ProductDetailPage() {
               disabled={submitting}
             />
             <Field label="QC date" type="date" value={form.qcDate} onChange={(e) => update("qcDate", e.target.value)} disabled={submitting} />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Shipping weight (grams)"
+              inputMode="numeric"
+              value={form.shippingWeightGrams}
+              onChange={(e) => update("shippingWeightGrams", e.target.value)}
+              error={fieldErrors.shippingWeightGrams}
+              hint="Used to calculate per-kg delivery charges. Leave blank to use the store default."
+              disabled={submitting}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">

@@ -37,6 +37,16 @@ export interface OrderingConfig {
   /** specs/checkout.md Security notes: "quantities ... capped per line." No spec-given number; a boutique storefront's realistic per-line cap. */
   readonly maxQuantityPerLine: number;
 
+  /**
+   * specs/checkout.md #5a: "falling back to a configured default per item
+   * when a variant has no weight set" — deliberately reuses the Courier
+   * module's own `COURIER_DEFAULT_ITEM_WEIGHT_GRAMS` env var (see
+   * ordering.module.ts) rather than inventing a second, unrelated default;
+   * the task's own instructions call this out explicitly ("don't invent a
+   * second unrelated default").
+   */
+  readonly defaultItemWeightGrams: number;
+
   readonly checkoutRateLimit: {
     readonly perIp: RateLimitPolicy;
     readonly perPhone: RateLimitPolicy;

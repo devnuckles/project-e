@@ -32,6 +32,10 @@ export interface OrderResponse {
   readonly items: readonly OrderItemResponse[];
   readonly subtotalPoisha: number;
   readonly deliveryChargePoisha: number;
+  /** specs/checkout.md #18/specs/coupons.md: nullable, the coupon applied at order-creation time (frozen, never retroactively changed by a later coupon edit). */
+  readonly couponCode: string | null;
+  /** 0 when no coupon applied. */
+  readonly discountPoisha: number;
   readonly totalPoisha: number;
   readonly paymentMethod: PaymentMethod;
   readonly paymentStatus: PaymentStatus;
@@ -65,6 +69,8 @@ export function toOrderResponse(withItems: OrderWithItems): OrderResponse {
     }),
     subtotalPoisha: order.subtotalPoisha,
     deliveryChargePoisha: order.deliveryChargePoisha,
+    couponCode: order.couponCode,
+    discountPoisha: order.discountPoisha,
     totalPoisha: order.totalPoisha,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,

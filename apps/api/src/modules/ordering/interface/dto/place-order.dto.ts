@@ -62,4 +62,9 @@ export class PlaceOrderDto {
   consentTermsAccepted!: boolean;
 
   @ApiPropertyOptional() @IsOptional() @IsBoolean() consentMarketingAccepted?: boolean;
+
+  @ApiPropertyOptional({ example: "SAVE10", description: "specs/checkout.md #18/specs/coupons.md — re-validated and atomically consumed server-side; never trusted at face value." })
+  @IsOptional()
+  @IsString()
+  couponCode?: string;
 }

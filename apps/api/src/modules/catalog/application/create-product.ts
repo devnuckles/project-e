@@ -15,6 +15,7 @@ export interface CreateProductInput {
   readonly fit?: string | null;
   readonly fabricComposition?: string | null;
   readonly fabricWeightGsm?: number | null;
+  readonly shippingWeightGrams?: number | null;
   readonly careNotesBn?: string | null;
   readonly careNotesEn?: string | null;
   readonly qcDate?: Date | null;
@@ -48,6 +49,7 @@ export class CreateProduct {
       fit: input.fit ?? null,
       fabricComposition: input.fabricComposition ?? null,
       fabricWeightGsm: input.fabricWeightGsm ?? null,
+      shippingWeightGrams: input.shippingWeightGrams ?? null,
       careNotesBn: input.careNotesBn ?? null,
       careNotesEn: input.careNotesEn ?? null,
       qcDate: input.qcDate ?? null,

@@ -232,6 +232,7 @@ export type AdminProduct = {
   fit: string | null;
   fabricComposition: string | null;
   fabricWeightGsm: number | null;
+  shippingWeightGrams: number | null;
   careNotesBn: string | null;
   careNotesEn: string | null;
   qcDate: string | null;
@@ -272,6 +273,7 @@ export type CreateProductInput = {
   fit?: string;
   fabricComposition?: string;
   fabricWeightGsm?: number;
+  shippingWeightGrams?: number;
   careNotesBn?: string;
   careNotesEn?: string;
   qcDate?: string;
@@ -414,6 +416,8 @@ export type AdminOrder = {
   items: AdminOrderItem[];
   subtotalPoisha: number;
   deliveryChargePoisha: number;
+  couponCode: string | null;
+  discountPoisha: number;
   totalPoisha: number;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
@@ -595,4 +599,129 @@ export function setCourierDistrictDefault(
     { courier },
     authHeader(accessToken)
   );
+}
+
+// --- Dynamic delivery charge (specs/checkout.md #5a) --------------------
+export const DELIVERY_ZONE_CHARGE_TYPES = ["fixed", "free", "per_kg"] as const;
+export type DeliveryZoneChargeType = (typeof DELIVERY_ZONE_CHARGE_TYPES)[number];
+
+export type DeliveryZone = {
+  id: string;
+  district: string;
+  thana: string;
+  zoneName: string;
+  chargeType: DeliveryZoneChargeType;
+  deliveryChargePoisha: number;
+  perKgBasePoisha: number | null;
+  perKgRatePoisha: number | null;
+  codEnabled: boolean;
+  advanceRequired: boolean;
+};
+
+export type DeliveryZoneInput = {
+  district: string;
+  thana: string;
+  zoneName: string;
+  chargeType: DeliveryZoneChargeType;
+  deliveryChargePoisha: number;
+  perKgBasePoisha?: number;
+  perKgRatePoisha?: number;
+  codEnabled: boolean;
+  advanceRequired: boolean;
+};
+
+export function listDeliveryZones(accessToken: string): Promise<DeliveryZone[]> {
+  return get<DeliveryZone[]>("/admin/settings/delivery-zones", authHeader(accessToken));
+}
+
+export function createDeliveryZone(accessToken: string, input: DeliveryZoneInput): Promise<DeliveryZone> {
+  return post<DeliveryZone>("/admin/settings/delivery-zones", input, authHeader(accessToken));
+}
+
+export function updateDeliveryZone(
+  accessToken: string,
+  id: string,
+  input: DeliveryZoneInput
+): Promise<DeliveryZone> {
+  return put<DeliveryZone>(`/admin/settings/delivery-zones/${encodeURIComponent(id)}`, input, authHeader(accessToken));
+}
+
+export type ShippingSettings = {
+  freeShippingThresholdPoisha: number | null;
+};
+
+export function getShippingSettings(accessToken: string): Promise<ShippingSettings> {
+  return get<ShippingSettings>("/admin/settings/shipping", authHeader(accessToken));
+}
+
+export function updateShippingSettings(
+  accessToken: string,
+  freeShippingThresholdPoisha: number | null
+): Promise<ShippingSettings> {
+  return put<ShippingSettings>("/admin/settings/shipping", { freeShippingThresholdPoisha }, authHeader(accessToken));
+}
+
+// --- Coupons (specs/coupons.md) — Owner/Manager only, same gate as
+// courier-district-defaults/delivery-zones.
+export const COUPON_TYPES = ["percent", "fixed"] as const;
+export type CouponType = (typeof COUPON_TYPES)[number];
+
+export const COUPON_SCOPES = ["all", "category", "product"] as const;
+export type CouponScope = (typeof COUPON_SCOPES)[number];
+
+export type AdminCoupon = {
+  id: string;
+  code: string;
+  type: CouponType;
+  value: number;
+  minOrderPoisha: number | null;
+  maxUsesTotal: number | null;
+  usesTotal: number;
+  maxUsesPerCustomer: number | null;
+  validFrom: string | null;
+  validUntil: string | null;
+  scope: CouponScope;
+  scopeIds: string[];
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateCouponInput = {
+  code: string;
+  type: CouponType;
+  value: number;
+  minOrderPoisha?: number;
+  maxUsesTotal?: number;
+  maxUsesPerCustomer?: number;
+  validFrom?: string;
+  validUntil?: string;
+  scope?: CouponScope;
+  scopeIds?: string[];
+};
+
+export type UpdateCouponInput = {
+  code?: string;
+  type?: CouponType;
+  value?: number;
+  minOrderPoisha?: number | null;
+  maxUsesTotal?: number | null;
+  maxUsesPerCustomer?: number | null;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  scope?: CouponScope;
+  scopeIds?: string[];
+  active?: boolean;
+};
+
+export function listCoupons(accessToken: string): Promise<AdminCoupon[]> {
+  return get<AdminCoupon[]>("/admin/coupons", authHeader(accessToken));
+}
+
+export function createCoupon(accessToken: string, input: CreateCouponInput): Promise<AdminCoupon> {
+  return post<AdminCoupon>("/admin/coupons", input, authHeader(accessToken));
+}
+
+export function updateCoupon(accessToken: string, id: string, input: UpdateCouponInput): Promise<AdminCoupon> {
+  return put<AdminCoupon>(`/admin/coupons/${encodeURIComponent(id)}`, input, authHeader(accessToken));
 }

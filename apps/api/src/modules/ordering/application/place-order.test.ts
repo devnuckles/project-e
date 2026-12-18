@@ -6,6 +6,8 @@ import {
   buildProduct,
   buildVariant,
 } from "../../catalog/application/testing/fakes";
+import { FakeCouponRepository, buildCoupon } from "../../coupons/application/testing/fakes";
+import { ValidateCoupon } from "../../coupons/application/validate-coupon";
 import { ReleaseStock } from "../../inventory/application/release-stock";
 import { ReserveStock } from "../../inventory/application/reserve-stock";
 import {
@@ -35,6 +37,7 @@ import {
   FakeOrderRepository,
   FakeOrderingUnitOfWork,
   FakePhoneBlocklist,
+  FakeShippingSettingsRepository,
   buildOrderingConfig,
 } from "./testing/fakes";
 import { PlaceOrder } from "./place-order";
@@ -81,14 +84,18 @@ function setup(options?: {
 
   const orders = new FakeOrderRepository();
   const orderNumbers = new FakeOrderNumberSequenceRepository();
-  const orderingUow = new FakeOrderingUnitOfWork(orders, orderNumbers);
+  const coupons = new FakeCouponRepository();
+  const orderingUow = new FakeOrderingUnitOfWork(orders, orderNumbers, coupons);
   const deliveryZones = new FakeDeliveryZoneRepository();
+  const shippingSettings = new FakeShippingSettingsRepository();
   const phoneBlocklist = new FakePhoneBlocklist();
   const config = buildOrderingConfig(options?.config);
+  const validateCoupon = new ValidateCoupon(coupons);
 
   const placeOrder = new PlaceOrder(
     orders,
     deliveryZones,
+    shippingSettings,
     orderingUow,
     phoneBlocklist,
     { consume: async () => true, reset: async () => {} },
@@ -96,6 +103,7 @@ function setup(options?: {
     getVariantForOrder,
     reserveStock,
     releaseStock,
+    validateCoupon,
     options?.featureFlags ?? new FakeFeatureFlagReader()
   );
 
@@ -105,10 +113,14 @@ function setup(options?: {
   identities.seed("v1", { sku: "SKU-1", size: "M" });
   variantStock.seed(buildVariantStock({ variantId: "v1", onHand: 5, reserved: 0 }));
   deliveryZones.seed({
+    id: "zone-dhaka",
     district: "Dhaka",
     thana: "Dhanmondi",
     zoneName: "Dhaka Metro",
+    chargeType: "fixed",
     deliveryChargePoisha: 7000,
+    perKgBasePoisha: null,
+    perKgRatePoisha: null,
     codEnabled: true,
     advanceRequired: false,
   });
@@ -120,13 +132,16 @@ function setup(options?: {
     stockLedger,
     orders,
     orderNumbers,
+    coupons,
     deliveryZones,
+    shippingSettings,
     phoneBlocklist,
     config,
     placeOrder,
     reserveStock,
     releaseStock,
     getVariantForOrder,
+    validateCoupon,
   };
 }
 
@@ -156,6 +171,8 @@ describe("PlaceOrder", () => {
     expect(result.order.customerPhone).toBe("+8801712345678");
     expect(result.order.subtotalPoisha).toBe(200_000);
     expect(result.order.deliveryChargePoisha).toBe(7000);
+    expect(result.order.couponCode).toBeNull();
+    expect(result.order.discountPoisha).toBe(0);
     expect(result.order.totalPoisha).toBe(207_000);
     expect(result.items).toHaveLength(1);
     expect(result.items[0]?.sku).toBe("SKU-1");
@@ -187,10 +204,14 @@ describe("PlaceOrder", () => {
   it("online and advance_cod orders are also created immediately as unpaid — see place-order.ts's docblock for the sequencing judgment call (setup for test cases 2/3)", async () => {
     const { placeOrder, deliveryZones } = setup();
     deliveryZones.seed({
+      id: "zone-ctg",
       district: "Chattogram",
       thana: "Panchlaish",
       zoneName: "Outside Dhaka",
+      chargeType: "fixed",
       deliveryChargePoisha: 13000,
+      perKgBasePoisha: null,
+      perKgRatePoisha: null,
       codEnabled: true,
       advanceRequired: true,
     });
@@ -212,10 +233,14 @@ describe("PlaceOrder", () => {
   it("test case 4 (zone guard): an advance-required zone rejects a plain COD payment method", async () => {
     const { placeOrder, deliveryZones } = setup();
     deliveryZones.seed({
+      id: "zone-sylhet",
       district: "Sylhet",
       thana: "Sylhet Sadar",
       zoneName: "Outside Dhaka",
+      chargeType: "fixed",
       deliveryChargePoisha: 15000,
+      perKgBasePoisha: null,
+      perKgRatePoisha: null,
       codEnabled: true,
       advanceRequired: true,
     });
@@ -235,10 +260,14 @@ describe("PlaceOrder", () => {
   it("a COD-disabled zone rejects a COD payment method", async () => {
     const { placeOrder, deliveryZones } = setup();
     deliveryZones.seed({
+      id: "zone-rangpur",
       district: "Rangpur",
       thana: "Rangpur Sadar",
       zoneName: "Outside Dhaka",
+      chargeType: "fixed",
       deliveryChargePoisha: 15000,
+      perKgBasePoisha: null,
+      perKgRatePoisha: null,
       codEnabled: false,
       advanceRequired: false,
     });
@@ -371,10 +400,14 @@ describe("PlaceOrder", () => {
   it("flags first_time_high_value_order_outside_dhaka for a first order above the threshold outside Dhaka", async () => {
     const { placeOrder, deliveryZones, variants, variantStock } = setup();
     deliveryZones.seed({
+      id: "zone-ctg-2",
       district: "Chattogram",
       thana: "Panchlaish",
       zoneName: "Outside Dhaka",
+      chargeType: "fixed",
       deliveryChargePoisha: 13000,
+      perKgBasePoisha: null,
+      perKgRatePoisha: null,
       codEnabled: true,
       advanceRequired: false,
     });
@@ -408,7 +441,8 @@ describe("PlaceOrder", () => {
   });
 
   it("test case 7 (the real race): a concurrent request with the same idempotency key is compensated — the loser's reservation is released, the winner's order is returned, and stock is reserved exactly once", async () => {
-    const { variants, products, variantStock, stockLedger, deliveryZones, phoneBlocklist, config } = setup();
+    const { variants, products, variantStock, stockLedger, deliveryZones, shippingSettings, phoneBlocklist, config, coupons } =
+      setup();
 
     const racingOrders = new RacingOrderRepository(() => {
       const winnerOrder = new Order({
@@ -425,6 +459,8 @@ describe("PlaceOrder", () => {
         thana: baseInput.thana,
         deliveryZone: "Dhaka Metro",
         deliveryChargePoisha: 7000,
+        couponCode: null,
+        discountPoisha: 0,
         subtotalPoisha: 200_000,
         totalPoisha: 207_000,
         paymentMethod: "cod",
@@ -452,17 +488,19 @@ describe("PlaceOrder", () => {
     });
 
     const orderNumbers = new FakeOrderNumberSequenceRepository();
-    const orderingUow = new FakeOrderingUnitOfWork(racingOrders, orderNumbers);
+    const orderingUow = new FakeOrderingUnitOfWork(racingOrders, orderNumbers, coupons);
     const identities = new FakeVariantIdentityReader();
     identities.seed("v1", { sku: "SKU-1", size: "M" });
     const inventoryUow = new FakeInventoryUnitOfWork(variantStock, stockLedger);
     const reserveStock = new ReserveStock(inventoryUow, identities);
     const releaseStock = new ReleaseStock(inventoryUow);
     const getVariantForOrder = new GetVariantForOrder(variants, products);
+    const validateCoupon = new ValidateCoupon(coupons);
 
     const placeOrder = new PlaceOrder(
       racingOrders,
       deliveryZones,
+      shippingSettings,
       orderingUow,
       phoneBlocklist,
       { consume: async () => true, reset: async () => {} },
@@ -470,6 +508,7 @@ describe("PlaceOrder", () => {
       getVariantForOrder,
       reserveStock,
       releaseStock,
+      validateCoupon,
       new FakeFeatureFlagReader()
     );
 
@@ -517,7 +556,8 @@ describe("PlaceOrder", () => {
   });
 
   it("per-IP rate limiting rejects a checkout attempt once the limit is consumed", async () => {
-    const { orders, deliveryZones, phoneBlocklist, config, variants, products, variantStock, stockLedger } = setup();
+    const { orders, deliveryZones, shippingSettings, phoneBlocklist, config, variants, products, variantStock, stockLedger, coupons } =
+      setup();
     const identities = new FakeVariantIdentityReader();
     identities.seed("v1", { sku: "SKU-1", size: "M" });
     const inventoryUow = new FakeInventoryUnitOfWork(variantStock, stockLedger);
@@ -525,11 +565,13 @@ describe("PlaceOrder", () => {
     const releaseStock = new ReleaseStock(inventoryUow);
     const getVariantForOrder = new GetVariantForOrder(variants, products);
     const orderNumbers = new FakeOrderNumberSequenceRepository();
-    const orderingUow = new FakeOrderingUnitOfWork(orders, orderNumbers);
+    const orderingUow = new FakeOrderingUnitOfWork(orders, orderNumbers, coupons);
+    const validateCoupon = new ValidateCoupon(coupons);
 
     const placeOrder = new PlaceOrder(
       orders,
       deliveryZones,
+      shippingSettings,
       orderingUow,
       phoneBlocklist,
       { consume: async () => false, reset: async () => {} },
@@ -537,11 +579,167 @@ describe("PlaceOrder", () => {
       getVariantForOrder,
       reserveStock,
       releaseStock,
+      validateCoupon,
       new FakeFeatureFlagReader()
     );
 
     await expect(
       placeOrder.execute({ ...baseInput, source: "website", idempotencyKey: "key-rate-limited" })
     ).rejects.toThrow(RateLimitedError);
+  });
+
+  describe("specs/checkout.md #5a: dynamic delivery charge", () => {
+    it("charges per_kg based on the cart's total shippable weight, including the default-item-weight fallback", async () => {
+      const { placeOrder, deliveryZones, variants, variantStock } = setup();
+      deliveryZones.seed({
+        id: "zone-perkg",
+        district: "Khulna",
+        thana: "Khulna Sadar",
+        zoneName: "Outside Dhaka",
+        chargeType: "per_kg",
+        deliveryChargePoisha: 0,
+        perKgBasePoisha: 6000,
+        perKgRatePoisha: 3000,
+        codEnabled: true,
+        advanceRequired: false,
+      });
+      variants.seed(buildVariant({ id: "v-heavy", productId: "p1", sku: "SKU-HEAVY", pricePoisha: 50_000, active: true }));
+      variantStock.seed(buildVariantStock({ variantId: "v-heavy", onHand: 10, reserved: 0 }));
+
+      const result = await placeOrder.execute({
+        ...baseInput,
+        district: "Khulna",
+        thana: "Khulna Sadar",
+        lines: [{ variantId: "v-heavy", quantity: 3 }], // 3 × 400g default = 1200g → 1 extra kg-unit
+        source: "website",
+        idempotencyKey: "key-perkg",
+      });
+
+      expect(result.order.deliveryChargePoisha).toBe(6000 + 3000 * 1);
+    });
+
+    it("a free-shipping threshold overrides the computed charge to 0", async () => {
+      const { placeOrder, shippingSettings } = setup();
+      await shippingSettings.update({ freeShippingThresholdPoisha: 100_000 });
+
+      const result = await placeOrder.execute({
+        ...baseInput, // subtotal 200_000 >= threshold
+        source: "website",
+        idempotencyKey: "key-free-threshold",
+      });
+
+      expect(result.order.deliveryChargePoisha).toBe(0);
+      expect(result.order.totalPoisha).toBe(200_000);
+    });
+  });
+
+  describe("specs/coupons.md: coupon redemption inside PlaceOrder", () => {
+    it("applies a valid coupon's discount and records exactly one redemption", async () => {
+      const { placeOrder, coupons } = setup();
+      coupons.seed(buildCoupon({ id: "c1", code: "SAVE10", type: "percent", value: 10 }));
+
+      const result = await placeOrder.execute({
+        ...baseInput,
+        couponCode: "save10",
+        source: "website",
+        idempotencyKey: "key-coupon",
+      });
+
+      expect(result.order.couponCode).toBe("SAVE10");
+      expect(result.order.discountPoisha).toBe(20_000); // 10% of 200_000
+      expect(result.order.totalPoisha).toBe(200_000 - 20_000 + 7000);
+      expect(await coupons.countRedemptionsForCustomer("c1", "+8801712345678")).toBe(1);
+      expect((await coupons.findById("c1"))?.usesTotal).toBe(1);
+    });
+
+    it("drops the discount and still places the order at full price when the coupon code doesn't exist", async () => {
+      const { placeOrder } = setup();
+
+      const result = await placeOrder.execute({
+        ...baseInput,
+        couponCode: "NOPE",
+        source: "website",
+        idempotencyKey: "key-bad-coupon",
+      });
+
+      expect(result.order.couponCode).toBeNull();
+      expect(result.order.discountPoisha).toBe(0);
+      expect(result.order.totalPoisha).toBe(207_000);
+    });
+
+    it("specs/coupons.md test case 6: two concurrent orders racing a max_uses_total=1 coupon — exactly one gets the discount, the other still places successfully at full price", async () => {
+      const { placeOrder, coupons } = setup();
+      coupons.seed(buildCoupon({ id: "c1", code: "ONEUSE", type: "fixed", value: 5000, maxUsesTotal: 1 }));
+
+      // Sequential "race": the fake's tryRedeem is not literally concurrent,
+      // but it faithfully reproduces the real atomic UPDATE's outcome —
+      // the first caller to reach it wins, the second's WHERE clause
+      // matches zero rows (same precedent as reserve-stock.test.ts's own
+      // "race" tests, see place-order.test.ts's RacingOrderRepository
+      // comment above).
+      const first = await placeOrder.execute({
+        ...baseInput,
+        couponCode: "ONEUSE",
+        source: "website",
+        idempotencyKey: "key-race-1",
+      });
+      const second = await placeOrder.execute({
+        ...baseInput,
+        customerPhone: "01811111111",
+        couponCode: "ONEUSE",
+        source: "website",
+        idempotencyKey: "key-race-2",
+      });
+
+      expect(first.order.couponCode).toBe("ONEUSE");
+      expect(first.order.discountPoisha).toBe(5000);
+
+      // The loser still places successfully, just at full price — per
+      // specs/coupons.md's Edge cases ("the loser's order still succeeds
+      // at full price rather than failing the whole checkout").
+      expect(second.order.status).toBe("pending_confirmation");
+      expect(second.order.couponCode).toBeNull();
+      expect(second.order.discountPoisha).toBe(0);
+
+      expect((await coupons.findById("c1"))?.usesTotal).toBe(1);
+    });
+
+    it("specs/coupons.md test case 7: a per-customer limit of 1 rejects a second order from the same phone, but the order still succeeds at full price", async () => {
+      const { placeOrder, coupons } = setup();
+      coupons.seed(buildCoupon({ id: "c1", code: "ONCE", type: "percent", value: 10, maxUsesPerCustomer: 1 }));
+
+      const first = await placeOrder.execute({
+        ...baseInput,
+        couponCode: "ONCE",
+        source: "website",
+        idempotencyKey: "key-percust-1",
+      });
+      expect(first.order.couponCode).toBe("ONCE");
+
+      const second = await placeOrder.execute({
+        ...baseInput,
+        couponCode: "ONCE",
+        source: "website",
+        idempotencyKey: "key-percust-2",
+      });
+      expect(second.order.couponCode).toBeNull();
+      expect(second.order.discountPoisha).toBe(0);
+      expect(second.order.status).toBe("pending_confirmation");
+    });
+
+    it("drops the discount without blocking the order when min_order_poisha isn't met", async () => {
+      const { placeOrder, coupons } = setup();
+      coupons.seed(buildCoupon({ id: "c1", code: "BIGORDER", type: "fixed", value: 5000, minOrderPoisha: 500_000 }));
+
+      const result = await placeOrder.execute({
+        ...baseInput, // subtotal only 200_000
+        couponCode: "BIGORDER",
+        source: "website",
+        idempotencyKey: "key-min-order",
+      });
+
+      expect(result.order.couponCode).toBeNull();
+      expect(result.order.discountPoisha).toBe(0);
+    });
   });
 });

@@ -47,12 +47,28 @@ export interface OrderLineRequest {
   readonly quantity: number;
 }
 
-/** specs/checkout.md #4/#5/#6 reference data — see delivery-zone.repository.ts's docblock for scope. */
+/** specs/checkout.md #5a: a zone's charge is computed one of three ways. */
+export const DELIVERY_ZONE_CHARGE_TYPES = ["fixed", "free", "per_kg"] as const;
+export type DeliveryZoneChargeType = (typeof DELIVERY_ZONE_CHARGE_TYPES)[number];
+
+/** specs/checkout.md #4/#5/#6/#5a reference data — see delivery-zone.repository.ts's docblock for scope. */
 export interface DeliveryZone {
+  readonly id: string;
   readonly district: string;
   readonly thana: string;
   readonly zoneName: string;
+  readonly chargeType: DeliveryZoneChargeType;
+  /** Flat charge when chargeType === 'fixed'. Ignored (but still stored) for 'free'/'per_kg' zones. */
   readonly deliveryChargePoisha: number;
+  /** Only meaningful when chargeType === 'per_kg'. */
+  readonly perKgBasePoisha: number | null;
+  /** Only meaningful when chargeType === 'per_kg'. */
+  readonly perKgRatePoisha: number | null;
   readonly codEnabled: boolean;
   readonly advanceRequired: boolean;
+}
+
+/** specs/checkout.md #5a: the single store-wide shipping settings row. */
+export interface ShippingSettings {
+  readonly freeShippingThresholdPoisha: number | null;
 }

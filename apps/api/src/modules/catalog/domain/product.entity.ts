@@ -11,6 +11,8 @@ export interface ProductProps {
   readonly fit: string | null;
   readonly fabricComposition: string | null;
   readonly fabricWeightGsm: number | null;
+  /** specs/checkout.md #5a/"Data and API": nullable, falls back to the Courier module's configured default item weight when null (see ordering/application/calculate-delivery-charge.ts). */
+  readonly shippingWeightGrams: number | null;
   readonly careNotesBn: string | null;
   readonly careNotesEn: string | null;
   readonly qcDate: Date | null;
@@ -50,6 +52,10 @@ export class Product {
 
   get sizeChartId(): string | null {
     return this.props.sizeChartId;
+  }
+
+  get shippingWeightGrams(): number | null {
+    return this.props.shippingWeightGrams;
   }
 
   get status(): ProductStatus {

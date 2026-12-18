@@ -19,6 +19,7 @@ const EMPTY: Record<keyof ProductFormInput, string> = {
   fit: "",
   fabricComposition: "",
   fabricWeightGsm: "",
+  shippingWeightGrams: "",
   careNotesBn: "",
   careNotesEn: "",
   qcDate: "",
@@ -74,6 +75,7 @@ export default function NewProductPage() {
         fit: data.fit || undefined,
         fabricComposition: data.fabricComposition || undefined,
         fabricWeightGsm: data.fabricWeightGsm ? Number(data.fabricWeightGsm) : undefined,
+        shippingWeightGrams: data.shippingWeightGrams ? Number(data.shippingWeightGrams) : undefined,
         careNotesBn: data.careNotesBn || undefined,
         careNotesEn: data.careNotesEn || undefined,
         qcDate: data.qcDate || undefined,
@@ -185,6 +187,19 @@ export default function NewProductPage() {
                 type="date"
                 value={form.qcDate}
                 onChange={(e) => update("qcDate", e.target.value)}
+                disabled={submitting}
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Shipping weight (grams)"
+                name="shippingWeightGrams"
+                inputMode="numeric"
+                value={form.shippingWeightGrams}
+                onChange={(e) => update("shippingWeightGrams", e.target.value)}
+                error={fieldErrors.shippingWeightGrams}
+                hint="Used to calculate per-kg delivery charges. Leave blank to use the store default."
                 disabled={submitting}
               />
             </div>

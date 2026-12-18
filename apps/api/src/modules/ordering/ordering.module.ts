@@ -2,6 +2,7 @@ import { Module, type Provider } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Pool } from "pg";
 import { CatalogModule } from "../catalog/catalog.module";
+import { CouponsModule } from "../coupons/coupons.module";
 import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
 import { IdentityModule } from "../identity/identity.module";
 import { InventoryModule } from "../inventory/inventory.module";
@@ -13,20 +14,27 @@ import { DispatchOrder } from "./application/dispatch-order";
 import { GetCheckoutQuote } from "./application/get-checkout-quote";
 import { GetOrderForAdmin } from "./application/get-order-for-admin";
 import { GetOrderForTracking } from "./application/get-order-for-tracking";
+import { GetShippingSettings } from "./application/get-shipping-settings";
 import { InitPaymentSession } from "./application/init-payment-session";
+import { ListDeliveryZones } from "./application/list-delivery-zones";
 import { ListOrdersForAdmin } from "./application/list-orders-for-admin";
 import type { OrderingConfig } from "./application/ordering-config";
 import { PlaceOrder } from "./application/place-order";
 import { ProcessPaymentWebhook } from "./application/process-payment-webhook";
+import { UpdateShippingSettings } from "./application/update-shipping-settings";
+import { UpsertDeliveryZone } from "./application/upsert-delivery-zone";
 import { NeverBlockedPhoneBlocklist } from "./infrastructure/never-blocked-phone-blocklist";
 import { PgDeliveryZoneRepository } from "./infrastructure/pg-delivery-zone.repository";
 import { PgOrderRepository } from "./infrastructure/pg-order.repository";
 import { PgOrderingUnitOfWork } from "./infrastructure/pg-ordering-unit-of-work";
+import { PgShippingSettingsRepository } from "./infrastructure/pg-shipping-settings.repository";
 import { UnverifiedPaymentGateway } from "./infrastructure/unverified-payment-gateway";
 import { CheckoutController } from "./interface/checkout.controller";
+import { DeliveryZonesAdminController } from "./interface/delivery-zones-admin.controller";
 import { OrdersAdminController } from "./interface/orders-admin.controller";
 import { OrdersController } from "./interface/orders.controller";
 import { PaymentsController } from "./interface/payments.controller";
+import { ShippingSettingsAdminController } from "./interface/shipping-settings-admin.controller";
 import { ORDERING_TOKENS } from "./ordering.tokens";
 
 const orderingConfigProvider: Provider = {
@@ -38,6 +46,10 @@ const orderingConfigProvider: Provider = {
     highValueThresholdPoisha: Number(config.get("CHECKOUT_HIGH_VALUE_THRESHOLD_POISHA", "500000")),
     incompleteAddressMinLength: Number(config.get("CHECKOUT_INCOMPLETE_ADDRESS_MIN_LENGTH", "10")),
     maxQuantityPerLine: Number(config.get("CHECKOUT_MAX_QTY_PER_LINE", "20")),
+    // specs/checkout.md #5a: deliberately reuses Courier's own env var
+    // (see ordering-config.ts's docblock) rather than inventing a second,
+    // unrelated default-item-weight concept.
+    defaultItemWeightGrams: Number(config.get("COURIER_DEFAULT_ITEM_WEIGHT_GRAMS", "400")),
     checkoutRateLimit: {
       perIp: {
         max: Number(config.get("CHECKOUT_RATE_LIMIT_MAX_ATTEMPTS", "10")),
@@ -99,12 +111,20 @@ const orderRepositoryProvider: Provider = {
  * booking.
  */
 @Module({
-  imports: [InventoryModule, CatalogModule, IdentityModule, FeatureFlagsModule],
-  controllers: [CheckoutController, OrdersController, PaymentsController, OrdersAdminController],
+  imports: [InventoryModule, CatalogModule, IdentityModule, FeatureFlagsModule, CouponsModule],
+  controllers: [
+    CheckoutController,
+    OrdersController,
+    PaymentsController,
+    OrdersAdminController,
+    DeliveryZonesAdminController,
+    ShippingSettingsAdminController,
+  ],
   providers: [
     orderingConfigProvider,
     orderRepositoryProvider,
     { provide: ORDERING_TOKENS.DeliveryZoneRepository, useClass: PgDeliveryZoneRepository },
+    { provide: ORDERING_TOKENS.ShippingSettingsRepository, useClass: PgShippingSettingsRepository },
     { provide: ORDERING_TOKENS.OrderingUnitOfWork, useClass: PgOrderingUnitOfWork },
     { provide: ORDERING_TOKENS.PhoneBlocklist, useClass: NeverBlockedPhoneBlocklist },
     { provide: ORDERING_TOKENS.PaymentGateway, useClass: UnverifiedPaymentGateway },
@@ -119,6 +139,10 @@ const orderRepositoryProvider: Provider = {
     ProcessPaymentWebhook,
     ListOrdersForAdmin,
     GetOrderForAdmin,
+    ListDeliveryZones,
+    UpsertDeliveryZone,
+    GetShippingSettings,
+    UpdateShippingSettings,
   ],
   exports: [PlaceOrder, ConfirmOrder, CancelOrder, DispatchOrder, ConfirmationTimeoutWorker, GetOrderForAdmin],
 })

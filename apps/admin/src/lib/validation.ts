@@ -109,6 +109,13 @@ export const productFormSchema = z.object({
       message: "Enter a whole number of grams per square metre.",
     })
     .optional(),
+  shippingWeightGrams: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) > 0), {
+      message: "Enter a whole number of grams.",
+    })
+    .optional(),
   careNotesBn: z.string().trim().optional(),
   careNotesEn: z.string().trim().optional(),
   qcDate: z.string().trim().optional(),

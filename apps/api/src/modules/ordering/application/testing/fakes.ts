@@ -1,5 +1,6 @@
 import type { AuditLogEntry, AuditLogRepository } from "../../../shared/domain/audit-log.entity";
 import type { FeatureFlagReader } from "../../../feature-flags/domain/ports/feature-flag-reader";
+import { FakeCouponRepository } from "../../../coupons/application/testing/fakes";
 import { Order, type OrderProps } from "../../domain/order.entity";
 import { OrderItem, type OrderItemProps } from "../../domain/order-item.entity";
 import type {
@@ -10,9 +11,14 @@ import type {
   OrderWithItems,
 } from "../../domain/ports/order.repository";
 import type { OrderNumberSequenceRepository } from "../../domain/ports/order-number-sequence.repository";
-import type { OrderCreationTransaction, OrderingUnitOfWork } from "../../domain/ports/ordering-unit-of-work";
-import type { DeliveryZoneRepository } from "../../domain/ports/delivery-zone.repository";
+import type {
+  CouponRedemptionPort,
+  OrderCreationTransaction,
+  OrderingUnitOfWork,
+} from "../../domain/ports/ordering-unit-of-work";
+import type { DeliveryZoneInput, DeliveryZoneRepository } from "../../domain/ports/delivery-zone.repository";
 import type { PhoneBlocklist } from "../../domain/ports/phone-blocklist";
+import type { ShippingSettingsRepository } from "../../domain/ports/shipping-settings.repository";
 import type {
   InitPaymentSessionInput,
   PaymentGateway,
@@ -20,7 +26,13 @@ import type {
   PaymentVerificationResult,
   VerifyTransactionInput,
 } from "../../domain/ports/payment-gateway";
-import type { DeliveryZone, OrderLineRequest, OrderStatus, PaymentStatus } from "../../domain/ordering.types";
+import type {
+  DeliveryZone,
+  OrderLineRequest,
+  OrderStatus,
+  PaymentStatus,
+  ShippingSettings,
+} from "../../domain/ordering.types";
 import type { OrderingConfig } from "../ordering-config";
 
 /** In-memory fakes for every Ordering port — same pattern as Identity's/Catalog's/Inventory's. */
@@ -211,18 +223,26 @@ export class FakeOrderNumberSequenceRepository implements OrderNumberSequenceRep
   }
 }
 
-/** Mirrors FakeInventoryUnitOfWork: snapshots before `work`, restores on throw — see that class's docblock for why this is what makes the rollback-on-failure tests meaningful. */
+/**
+ * Mirrors FakeInventoryUnitOfWork: snapshots before `work`, restores on
+ * throw — see that class's docblock for why this is what makes the
+ * rollback-on-failure tests meaningful. `coupons` defaults to a fresh
+ * `FakeCouponRepository` (unused by any test that never passes a
+ * couponCode) but can be swapped for a shared instance so a test can seed
+ * a coupon and later assert on its redemption count.
+ */
 export class FakeOrderingUnitOfWork implements OrderingUnitOfWork {
   constructor(
     private readonly orders: FakeOrderRepository,
-    private readonly orderNumbers: FakeOrderNumberSequenceRepository
+    private readonly orderNumbers: FakeOrderNumberSequenceRepository,
+    private readonly coupons: CouponRedemptionPort = new FakeCouponRepository()
   ) {}
 
   async run<T>(work: (tx: OrderCreationTransaction) => Promise<T>): Promise<T> {
     const ordersSnapshot = this.orders.snapshot();
     const sequenceSnapshot = this.orderNumbers.snapshot();
     try {
-      return await work({ orders: this.orders, orderNumbers: this.orderNumbers });
+      return await work({ orders: this.orders, orderNumbers: this.orderNumbers, coupons: this.coupons });
     } catch (err) {
       this.orders.restore(ordersSnapshot);
       this.orderNumbers.restore(sequenceSnapshot);
@@ -230,6 +250,8 @@ export class FakeOrderingUnitOfWork implements OrderingUnitOfWork {
     }
   }
 }
+
+let fakeDeliveryZoneIdCounter = 0;
 
 export class FakeDeliveryZoneRepository implements DeliveryZoneRepository {
   private readonly zones: DeliveryZone[] = [];
@@ -244,6 +266,42 @@ export class FakeDeliveryZoneRepository implements DeliveryZoneRepository {
       this.zones.find((z) => normalize(z.district) === normalize(district) && normalize(z.thana) === normalize(thana)) ??
       null
     );
+  }
+
+  async findById(id: string): Promise<DeliveryZone | null> {
+    return this.zones.find((z) => z.id === id) ?? null;
+  }
+
+  async list(): Promise<readonly DeliveryZone[]> {
+    return [...this.zones];
+  }
+
+  async create(input: DeliveryZoneInput): Promise<DeliveryZone> {
+    fakeDeliveryZoneIdCounter += 1;
+    const zone: DeliveryZone = { id: `fake-zone-${fakeDeliveryZoneIdCounter}`, ...input };
+    this.zones.push(zone);
+    return zone;
+  }
+
+  async update(id: string, input: DeliveryZoneInput): Promise<DeliveryZone | null> {
+    const index = this.zones.findIndex((z) => z.id === id);
+    if (index === -1) return null;
+    const updated: DeliveryZone = { id, ...input };
+    this.zones[index] = updated;
+    return updated;
+  }
+}
+
+export class FakeShippingSettingsRepository implements ShippingSettingsRepository {
+  private settings: ShippingSettings = { freeShippingThresholdPoisha: null };
+
+  async get(): Promise<ShippingSettings> {
+    return this.settings;
+  }
+
+  async update(settings: ShippingSettings): Promise<ShippingSettings> {
+    this.settings = settings;
+    return this.settings;
   }
 }
 
@@ -315,6 +373,8 @@ export function buildOrder(overrides: Partial<OrderProps> & { id: string }): Ord
     thana: "Dhanmondi",
     deliveryZone: "Dhaka Metro",
     deliveryChargePoisha: 7000,
+    couponCode: null,
+    discountPoisha: 0,
     subtotalPoisha: 150000,
     totalPoisha: 157000,
     paymentMethod: "cod",
@@ -338,6 +398,7 @@ export function buildOrderingConfig(overrides: Partial<OrderingConfig> = {}): Or
     highValueThresholdPoisha: 500_000,
     incompleteAddressMinLength: 10,
     maxQuantityPerLine: 20,
+    defaultItemWeightGrams: 400,
     checkoutRateLimit: {
       perIp: { max: 100, windowSeconds: 900 },
       perPhone: { max: 100, windowSeconds: 900 },

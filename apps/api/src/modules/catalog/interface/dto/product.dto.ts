@@ -18,6 +18,10 @@ export class CreateProductDto {
   @ApiPropertyOptional() @IsOptional() @IsString() fit?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() fabricComposition?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() fabricWeightGsm?: number;
+  @ApiPropertyOptional({ description: "specs/checkout.md #5a: per-item shippable weight in grams, used for per_kg delivery charge calculation." })
+  @IsOptional()
+  @IsInt()
+  shippingWeightGrams?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() careNotesBn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() careNotesEn?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() qcDate?: string;
@@ -39,6 +43,7 @@ export class UpdateProductDto {
   @ApiPropertyOptional() @IsOptional() @IsString() fit?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() fabricComposition?: string;
   @ApiPropertyOptional() @IsOptional() @IsInt() fabricWeightGsm?: number;
+  @ApiPropertyOptional() @IsOptional() @IsInt() shippingWeightGrams?: number;
   @ApiPropertyOptional() @IsOptional() @IsString() careNotesBn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() careNotesEn?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() qcDate?: string;

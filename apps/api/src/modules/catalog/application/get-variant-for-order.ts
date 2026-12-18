@@ -7,11 +7,14 @@ import type { ProductStatus } from "../domain/catalog.types";
 export interface VariantForOrder {
   readonly variantId: string;
   readonly productId: string;
+  readonly categoryId: string;
   readonly sku: string;
   readonly size: string;
   readonly pricePoisha: number;
   readonly variantActive: boolean;
   readonly productStatus: ProductStatus;
+  /** specs/checkout.md #5a: per-item shippable weight; null falls back to the configured default item weight (see ordering/application/calculate-delivery-charge.ts). */
+  readonly shippingWeightGrams: number | null;
 }
 
 /**
@@ -31,7 +34,10 @@ export interface VariantForOrder {
  * more: whether the variant exists, its current price, and whether it's
  * still purchasable (variant active AND parent product published) — a
  * draft/unpublished product's variant must not be orderable even if the
- * variant row itself is still `active`.
+ * variant row itself is still `active`. `categoryId` and
+ * `shippingWeightGrams` were added for specs/checkout.md #5a/#18: Ordering's
+ * dynamic per-kg delivery charge needs each line's shippable weight, and
+ * coupon scope matching (specs/coupons.md #3) needs each line's category.
  */
 @Injectable()
 export class GetVariantForOrder {
@@ -49,11 +55,13 @@ export class GetVariantForOrder {
     return {
       variantId: variant.id,
       productId: variant.productId,
+      categoryId: product.categoryId,
       sku: variant.sku,
       size: variant.toProps().size,
       pricePoisha: variant.price.toPoisha(),
       variantActive: variant.active,
       productStatus: product.status,
+      shippingWeightGrams: product.shippingWeightGrams,
     };
   }
 

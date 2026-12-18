@@ -47,6 +47,19 @@ const DOMAIN_ERROR_STATUS: Record<string, HttpStatus> = {
   UNKNOWN_DISTRICT_COURIER: HttpStatus.UNPROCESSABLE_ENTITY,
   COURIER_GATEWAY_ERROR: HttpStatus.BAD_GATEWAY,
   INVALID_WEBHOOK_TOKEN: HttpStatus.UNAUTHORIZED,
+  // specs/coupons.md #3 — a rejected-but-not-malformed coupon attempt. 422
+  // (not 400/404) is this codebase's existing precedent for exactly this
+  // class of error (see UNSUPPORTED_DELIVERY_ZONE/COD_NOT_AVAILABLE/
+  // ADVANCE_PAYMENT_REQUIRED above): the request itself was well-formed,
+  // a business rule just said no, and the customer never sees any detail
+  // beyond their own attempt's specific, non-enumerating reason.
+  COUPON_NOT_FOUND: HttpStatus.UNPROCESSABLE_ENTITY,
+  COUPON_INACTIVE: HttpStatus.UNPROCESSABLE_ENTITY,
+  COUPON_OUTSIDE_VALIDITY_WINDOW: HttpStatus.UNPROCESSABLE_ENTITY,
+  COUPON_MIN_ORDER_NOT_MET: HttpStatus.UNPROCESSABLE_ENTITY,
+  COUPON_SCOPE_MISMATCH: HttpStatus.UNPROCESSABLE_ENTITY,
+  COUPON_USAGE_LIMIT_REACHED: HttpStatus.UNPROCESSABLE_ENTITY,
+  COUPON_PER_CUSTOMER_LIMIT_REACHED: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
 /**

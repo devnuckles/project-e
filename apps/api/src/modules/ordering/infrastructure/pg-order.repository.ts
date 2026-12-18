@@ -38,6 +38,8 @@ interface OrderRow extends QueryResultRow {
   thana: string;
   delivery_zone: string;
   delivery_charge_poisha: number;
+  coupon_code: string | null;
+  discount_poisha: number;
   subtotal_poisha: number;
   total_poisha: number;
   payment_method: OrderProps["paymentMethod"];
@@ -194,10 +196,11 @@ export class PgOrderRepository implements OrderRepository {
       await this.db.query(
         `INSERT INTO orders (
           id, order_number, status, source, idempotency_key, ai_draft, customer_name, customer_phone,
-          address_line, district, thana, delivery_zone, delivery_charge_poisha, subtotal_poisha, total_poisha,
+          address_line, district, thana, delivery_zone, delivery_charge_poisha, coupon_code, discount_poisha,
+          subtotal_poisha, total_poisha,
           payment_method, payment_status, advance_paid_poisha, payment_gateway_session_key,
           consent_terms_at, consent_marketing_at, risk_flags, cancelled_reason, created_at, updated_at
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)`,
         [
           props.id,
           props.orderNumber,
@@ -212,6 +215,8 @@ export class PgOrderRepository implements OrderRepository {
           props.thana,
           props.deliveryZone,
           props.deliveryChargePoisha,
+          props.couponCode,
+          props.discountPoisha,
           props.subtotalPoisha,
           props.totalPoisha,
           props.paymentMethod,
@@ -307,6 +312,8 @@ function toOrderProps(row: OrderRow): OrderProps {
     thana: row.thana,
     deliveryZone: row.delivery_zone,
     deliveryChargePoisha: row.delivery_charge_poisha,
+    couponCode: row.coupon_code,
+    discountPoisha: row.discount_poisha,
     subtotalPoisha: row.subtotal_poisha,
     totalPoisha: row.total_poisha,
     paymentMethod: row.payment_method,

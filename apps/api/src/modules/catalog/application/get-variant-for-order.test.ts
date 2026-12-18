@@ -20,11 +20,13 @@ describe("GetVariantForOrder", () => {
     expect(result).toEqual({
       variantId: "v1",
       productId: "p1",
+      categoryId: "category-1",
       sku: "SKU-1",
       size: "M",
       pricePoisha: 120000,
       variantActive: true,
       productStatus: "published",
+      shippingWeightGrams: null,
     });
   });
 

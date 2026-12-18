@@ -15,6 +15,7 @@ interface ProductRow extends QueryResultRow {
   fit: string | null;
   fabric_composition: string | null;
   fabric_weight_gsm: number | null;
+  shipping_weight_grams: number | null;
   care_notes_bn: string | null;
   care_notes_en: string | null;
   qc_date: Date | null;
@@ -119,7 +120,7 @@ export class PgProductRepository implements ProductRepository {
          fit = $8, fabric_composition = $9, fabric_weight_gsm = $10, care_notes_bn = $11, care_notes_en = $12,
          qc_date = $13, qc_stitching_notes = $14, size_chart_id = $15, status = $16, scheduled_publish_at = $17,
          meta_title_bn = $18, meta_title_en = $19, meta_description_bn = $20, meta_description_en = $21,
-         updated_at = $22
+         updated_at = $22, shipping_weight_grams = $23
        WHERE id = $1`,
       [
         props.id,
@@ -144,6 +145,7 @@ export class PgProductRepository implements ProductRepository {
         props.metaDescriptionBn,
         props.metaDescriptionEn,
         props.updatedAt,
+        props.shippingWeightGrams,
       ]
     );
   }
@@ -156,8 +158,8 @@ export class PgProductRepository implements ProductRepository {
          fit, fabric_composition, fabric_weight_gsm, care_notes_bn, care_notes_en,
          qc_date, qc_stitching_notes, size_chart_id, status, scheduled_publish_at,
          meta_title_bn, meta_title_en, meta_description_bn, meta_description_en,
-         created_at, updated_at
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)`,
+         created_at, updated_at, shipping_weight_grams
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
       [
         props.id,
         props.slug,
@@ -182,6 +184,7 @@ export class PgProductRepository implements ProductRepository {
         props.metaDescriptionEn,
         props.createdAt,
         props.updatedAt,
+        props.shippingWeightGrams,
       ]
     );
   }
@@ -207,6 +210,7 @@ function toEntity(row: ProductRow): Product {
     fit: row.fit,
     fabricComposition: row.fabric_composition,
     fabricWeightGsm: row.fabric_weight_gsm,
+    shippingWeightGrams: row.shipping_weight_grams,
     careNotesBn: row.care_notes_bn,
     careNotesEn: row.care_notes_en,
     qcDate: row.qc_date,

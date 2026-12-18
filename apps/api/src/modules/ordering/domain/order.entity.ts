@@ -15,6 +15,10 @@ export interface OrderProps {
   readonly thana: string;
   readonly deliveryZone: string;
   readonly deliveryChargePoisha: number;
+  /** specs/checkout.md #18/specs/coupons.md: nullable, uppercased code of the coupon applied at order-creation time. Frozen on the row — later edits/deactivation of the coupon never retroactively change this (coupons.md #8). */
+  readonly couponCode: string | null;
+  /** 0 when no coupon applied. Subtracted from subtotalPoisha before deliveryChargePoisha is added to reach totalPoisha (checkout.md #18). */
+  readonly discountPoisha: number;
   readonly subtotalPoisha: number;
   readonly totalPoisha: number;
   readonly paymentMethod: PaymentMethod;

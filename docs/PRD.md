@@ -210,7 +210,7 @@ The admin is a private web app, used mostly on a laptop and phone by a small tea
 ### Promotions and content
 
 - **Banners and home sections** with schedule (R1).
-- **Coupons (R2):** percentage or fixed, minimum order, per-customer limit, validity, product or category scope.
+- **Coupons (moved to R1 at the owner's request, 2026-12-18):** percentage or fixed, minimum order, per-customer limit, validity, product or category scope. Spec: `specs/coupons.md`.
 - **Pages, blog and redirects (R2).**
 - **Review moderation (R2):** approve, reply, flag abuse. Genuine negative reviews stay.
 
@@ -226,7 +226,7 @@ The admin is a private web app, used mostly on a laptop and phone by a small tea
 ### Settings
 
 - **Store and legal (R1):** name, logo, trade licence, business ID, contact details, policy texts in both languages.
-- **Delivery zones and charges (R1):** Dhaka city, Dhaka suburbs, outside Dhaka; free-delivery threshold; advance delivery charge rules; COD on or off per zone.
+- **Delivery zones and charges (R1):** Dhaka city, Dhaka suburbs, outside Dhaka; per zone, a charge mode of fixed amount, free, or per-kg (base charge plus a rate per kg over the first); a store-wide free-delivery threshold (order subtotal at or above it overrides any zone's charge to free); advance delivery charge rules; COD on or off per zone.
 - **Payments and couriers (R1):** gateway and courier credentials (owner only), enabled methods, default courier per district.
 - **Message templates (R1):** SMS, WhatsApp and email text in Bangla and English with variables.
 - **Tracking (R1):** Meta Pixel and Conversions API, Google Analytics.

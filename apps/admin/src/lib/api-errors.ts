@@ -33,6 +33,13 @@ export const ERROR_COPY: Record<string, string> = {
   UNKNOWN_DISTRICT_COURIER: "No default courier is set for this district — choose one explicitly.",
   COURIER_GATEWAY_ERROR: "The courier didn't respond — it will be retried automatically, or you can retry it yourself.",
   FEATURE_DISABLED: "That courier is currently turned off by an Owner.",
+
+  // --- Dynamic delivery charge / shipping settings (specs/checkout.md #5a) ---
+  UNSUPPORTED_DELIVERY_ZONE: "No delivery zone covers that district/thana combination yet.",
+
+  // --- Coupons (specs/coupons.md) — most coupon DomainError messages are
+  // already specific/admin-facing (e.g. the ৳ minimum-order amount), so
+  // they're pass-through below rather than given a generic line here.
 };
 
 export const GENERIC_ERROR_MESSAGE = "Something went wrong, try again.";
@@ -64,6 +71,13 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   courier: {
     NOT_FOUND: "No courier booking exists for this order yet.",
   },
+  coupons: {
+    NOT_FOUND: "That coupon couldn't be found — it may have been removed.",
+    CONFLICT: "A coupon with that code already exists.",
+  },
+  deliveryZones: {
+    NOT_FOUND: "That delivery zone couldn't be found — it may have been removed.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {
@@ -81,6 +95,16 @@ const PASS_THROUGH_MESSAGE_CODES = new Set([
   "PUBLISH_BLOCKED",
   "BRAND_NAME_BLOCKED",
   "VARIANT_HAS_OPEN_RESERVATIONS",
+  // Coupon domain errors (specs/coupons.md) already carry specific,
+  // admin-facing text — e.g. the ৳ minimum-order amount, or "not yet
+  // started"/"expired" — so show them as-is instead of a generic fallback.
+  "COUPON_NOT_FOUND",
+  "COUPON_INACTIVE",
+  "COUPON_OUTSIDE_VALIDITY_WINDOW",
+  "COUPON_MIN_ORDER_NOT_MET",
+  "COUPON_SCOPE_MISMATCH",
+  "COUPON_USAGE_LIMIT_REACHED",
+  "COUPON_PER_CUSTOMER_LIMIT_REACHED",
 ]);
 
 /**

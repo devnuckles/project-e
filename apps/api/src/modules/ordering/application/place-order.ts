@@ -1,14 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { GetVariantForOrder } from "../../catalog/application/get-variant-for-order";
+import { ValidateCoupon } from "../../coupons/application/validate-coupon";
 import type { FeatureFlagReader } from "../../feature-flags/domain/ports/feature-flag-reader";
 import { FEATURE_FLAGS_TOKENS } from "../../feature-flags/feature-flags.tokens";
 import { ReleaseStock } from "../../inventory/application/release-stock";
 import { ReserveStock } from "../../inventory/application/reserve-stock";
 import { SoldOutError } from "../../inventory/domain/inventory.errors";
-import { ConflictDomainError, FeatureDisabledDomainError, ValidationDomainError } from "../../shared/domain/domain-error";
+import {
+  ConflictDomainError,
+  DomainError,
+  FeatureDisabledDomainError,
+  ValidationDomainError,
+} from "../../shared/domain/domain-error";
 import type { RateLimiter } from "../../shared/domain/rate-limiter";
 import { RATE_LIMITER } from "../../shared/rate-limiter.tokens";
+import { calculateDeliveryCharge, sumShippableWeightGrams } from "./calculate-delivery-charge";
 import { Order, type OrderProps } from "../domain/order.entity";
 import { OrderItem, type OrderItemProps } from "../domain/order-item.entity";
 import { buildLineSignature, lineSignaturesMatch } from "../domain/order-line-signature";
@@ -16,6 +23,7 @@ import type { DeliveryZoneRepository } from "../domain/ports/delivery-zone.repos
 import type { OrderRepository, OrderWithItems } from "../domain/ports/order.repository";
 import type { OrderingUnitOfWork } from "../domain/ports/ordering-unit-of-work";
 import type { PhoneBlocklist } from "../domain/ports/phone-blocklist";
+import type { ShippingSettingsRepository } from "../domain/ports/shipping-settings.repository";
 import { normalizeBangladeshiPhone } from "../domain/phone";
 import {
   AdvancePaymentRequiredError,
@@ -48,6 +56,8 @@ export interface PlaceOrderInput {
   readonly paymentMethod: PaymentMethod;
   readonly consentTermsAccepted: boolean;
   readonly consentMarketingAccepted?: boolean;
+  /** specs/checkout.md #18/specs/coupons.md: optional, case/whitespace-normalized before lookup. */
+  readonly couponCode?: string;
   /** specs/checkout.md #17: the caller's authenticated customer phone (from a valid customer access token), or null for a guest request. */
   readonly authenticatedCustomerPhone?: string | null;
   readonly ip: string;
@@ -62,7 +72,7 @@ export interface PlaceOrderResult {
 }
 
 /**
- * specs/checkout.md #7-#10 — the core order-creation use case behind
+ * specs/checkout.md #7-#10/#18 — the core order-creation use case behind
  * `POST /checkout/order`, built reusable for a future staff/AI-agent caller
  * (see `source` on the input) exactly as the task asks.
  *
@@ -93,7 +103,8 @@ export interface PlaceOrderResult {
  *    creation hasn't started yet.
  * 3. If reservation succeeds, this module's own transaction
  *    (`OrderingUnitOfWork.run`, mirroring `InventoryUnitOfWork.run`'s
- *    shape exactly) reserves the order number and inserts `orders` +
+ *    shape exactly) reserves the order number, atomically redeems the
+ *    coupon (if any — see point 7 below) and inserts `orders` +
  *    `order_items`. If *that* transaction fails for any reason — a genuine
  *    DB error, or a concurrent idempotency-key race (see below) — this
  *    method runs a **compensating `ReleaseStock` call** for the same
@@ -142,6 +153,35 @@ export interface PlaceOrderResult {
  *    `findByIdempotencyKey` once — if the winner has already committed, the
  *    loser's "sold out" was actually "you already placed this order,"
  *    and this returns the winner's order instead of a false sold-out error.
+ * 7. **Coupon redemption (specs/coupons.md #6, judgment call)**: a
+ *    `couponCode` is validated (specs/coupons.md #3/#4, via the shared
+ *    `ValidateCoupon` use case — same check `GetCheckoutQuote` runs)
+ *    *before* this method's transaction opens, computing a tentative
+ *    discount. If that pre-check fails for any reason (not found,
+ *    inactive, outside its window, min-order not met, scope mismatch,
+ *    usage limit already visibly exhausted), the discount is simply
+ *    dropped — `couponCode`/`discountPoisha` end up null/0 on the order —
+ *    **this never blocks order creation**. This reconciles an apparent
+ *    tension in specs/coupons.md's own text: #6's prose says a failed
+ *    atomic update makes "the whole order creation fail," but the spec's
+ *    own Edge cases section and Test case 6 are explicit that "the loser's
+ *    order still succeeds at full price rather than failing the whole
+ *    checkout" — losing a coupon race is explicitly *not* the same failure
+ *    class as losing a stock race. This implementation follows the more
+ *    specific Edge cases/Test cases text: a coupon problem, whatever its
+ *    cause, only ever costs the customer the discount, never the order.
+ *    If the pre-check *passes*, the tentative discount is only made final
+ *    inside `uow.run` by calling `tx.coupons.tryRedeem(...)` — the one
+ *    primitive that atomically re-checks active/validity-window/usage-
+ *    limits and increments `uses_total` + inserts the `coupon_redemptions`
+ *    row, in the same transaction as the order-number reservation and the
+ *    `orders`/`order_items` insert (mirroring `tx.orders.insert`/
+ *    `tx.orderNumbers.nextOrderNumber`'s exact shape). If that atomic
+ *    redemption loses a race (zero rows affected — e.g. a concurrent
+ *    request burned the last use first), the order is still built and
+ *    inserted in the same transaction, just without the coupon: `Order`'s
+ *    final `couponCode`/`discountPoisha`/`totalPoisha` are only computed
+ *    *after* knowing whether `tryRedeem` actually succeeded, never before.
  */
 @Injectable()
 export class PlaceOrder {
@@ -150,6 +190,7 @@ export class PlaceOrder {
   constructor(
     @Inject(ORDERING_TOKENS.OrderRepository) private readonly orders: OrderRepository,
     @Inject(ORDERING_TOKENS.DeliveryZoneRepository) private readonly deliveryZones: DeliveryZoneRepository,
+    @Inject(ORDERING_TOKENS.ShippingSettingsRepository) private readonly shippingSettings: ShippingSettingsRepository,
     @Inject(ORDERING_TOKENS.OrderingUnitOfWork) private readonly uow: OrderingUnitOfWork,
     @Inject(ORDERING_TOKENS.PhoneBlocklist) private readonly phoneBlocklist: PhoneBlocklist,
     @Inject(RATE_LIMITER) private readonly rateLimiter: RateLimiter,
@@ -157,6 +198,7 @@ export class PlaceOrder {
     private readonly getVariantForOrder: GetVariantForOrder,
     private readonly reserveStock: ReserveStock,
     private readonly releaseStock: ReleaseStock,
+    private readonly validateCoupon: ValidateCoupon,
     @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader
   ) {}
 
@@ -224,6 +266,8 @@ export class PlaceOrder {
     const orderId = randomUUID();
     const itemsProps: OrderItemProps[] = [];
     let subtotalPoisha = 0;
+    const couponLines: { categoryId: string; productId: string; lineTotalPoisha: number }[] = [];
+    const shippableLines: { quantity: number; shippingWeightGrams: number | null }[] = [];
     for (const line of lineInputs) {
       const info = variantInfo.get(line.variantId);
       if (!info || !info.variantActive || info.productStatus !== "published") {
@@ -231,6 +275,8 @@ export class PlaceOrder {
       }
       const lineTotalPoisha = info.pricePoisha * line.quantity;
       subtotalPoisha += lineTotalPoisha;
+      couponLines.push({ categoryId: info.categoryId, productId: info.productId, lineTotalPoisha });
+      shippableLines.push({ quantity: line.quantity, shippingWeightGrams: info.shippingWeightGrams });
       itemsProps.push({
         id: randomUUID(),
         orderId,
@@ -242,15 +288,40 @@ export class PlaceOrder {
         lineTotalPoisha,
       });
     }
+    const totalWeightGrams = sumShippableWeightGrams(shippableLines, this.config.defaultItemWeightGrams);
 
-    const deliveryChargePoisha = zone.deliveryChargePoisha;
-    const totalPoisha = subtotalPoisha + deliveryChargePoisha;
+    const shipping = await this.shippingSettings.get();
+    const { deliveryChargePoisha } = calculateDeliveryCharge({
+      zone,
+      totalWeightGrams,
+      subtotalPoisha,
+      freeShippingThresholdPoisha: shipping.freeShippingThresholdPoisha,
+    });
+
+    // specs/coupons.md #6/Edge cases — see this class's docblock point 7:
+    // any coupon problem drops the discount, never blocks the order.
+    let tentativeCoupon: { id: string; code: string; discountPoisha: number } | null = null;
+    if (input.couponCode) {
+      try {
+        const result = await this.validateCoupon.execute({
+          code: input.couponCode,
+          lines: couponLines,
+          subtotalPoisha,
+          customerPhone: normalizedPhone,
+          now: input.now,
+        });
+        tentativeCoupon = { id: result.coupon.id, code: result.coupon.code, discountPoisha: result.discountPoisha };
+      } catch (err) {
+        if (!(err instanceof DomainError)) throw err;
+        this.logger.debug(`Coupon "${input.couponCode}" rejected at order-placement time: ${err.message}`);
+      }
+    }
 
     const riskFlags = await this.evaluateRiskFlags({
       phone: normalizedPhone,
       district: input.district,
       addressLine: input.addressLine,
-      totalPoisha,
+      totalPoisha: subtotalPoisha - (tentativeCoupon?.discountPoisha ?? 0) + deliveryChargePoisha,
       lines: lineInputs,
       now: input.now,
     });
@@ -269,37 +340,57 @@ export class PlaceOrder {
       throw err;
     }
 
-    const orderPropsBase: Omit<OrderProps, "orderNumber"> = {
-      id: orderId,
-      status: "pending_confirmation",
-      source: input.source,
-      idempotencyKey: input.idempotencyKey,
-      aiDraft: input.aiDraft ?? false,
-      customerName: input.customerName,
-      customerPhone: normalizedPhone,
-      addressLine: input.addressLine,
-      district: input.district,
-      thana: input.thana,
-      deliveryZone: zone.zoneName,
-      deliveryChargePoisha,
-      subtotalPoisha,
-      totalPoisha,
-      paymentMethod: input.paymentMethod,
-      paymentStatus: "unpaid",
-      advancePaidPoisha: 0,
-      paymentGatewaySessionKey: null,
-      consentTermsAt: input.now,
-      consentMarketingAt: input.consentMarketingAccepted ? input.now : null,
-      riskFlags,
-      cancelledReason: null,
-      createdAt: input.now,
-      updatedAt: input.now,
-    };
-
     try {
       const outcome = await this.uow.run(async (tx) => {
         const orderNumber = await tx.orderNumbers.nextOrderNumber(input.now.getUTCFullYear());
-        const order = new Order({ ...orderPropsBase, orderNumber });
+
+        // Only finalized *inside* the transaction, after knowing whether the
+        // atomic redemption actually won its race (docblock point 7).
+        let couponCode: string | null = null;
+        let discountPoisha = 0;
+        if (tentativeCoupon) {
+          const redeemed = await tx.coupons.tryRedeem({
+            couponId: tentativeCoupon.id,
+            customerPhone: normalizedPhone,
+            orderId,
+            now: input.now,
+          });
+          if (redeemed) {
+            couponCode = tentativeCoupon.code;
+            discountPoisha = tentativeCoupon.discountPoisha;
+          }
+        }
+        const totalPoisha = subtotalPoisha - discountPoisha + deliveryChargePoisha;
+
+        const order = new Order({
+          id: orderId,
+          orderNumber,
+          status: "pending_confirmation",
+          source: input.source,
+          idempotencyKey: input.idempotencyKey,
+          aiDraft: input.aiDraft ?? false,
+          customerName: input.customerName,
+          customerPhone: normalizedPhone,
+          addressLine: input.addressLine,
+          district: input.district,
+          thana: input.thana,
+          deliveryZone: zone.zoneName,
+          deliveryChargePoisha,
+          couponCode,
+          discountPoisha,
+          subtotalPoisha,
+          totalPoisha,
+          paymentMethod: input.paymentMethod,
+          paymentStatus: "unpaid",
+          advancePaidPoisha: 0,
+          paymentGatewaySessionKey: null,
+          consentTermsAt: input.now,
+          consentMarketingAt: input.consentMarketingAccepted ? input.now : null,
+          riskFlags,
+          cancelledReason: null,
+          createdAt: input.now,
+          updatedAt: input.now,
+        });
         const items = itemsProps.map((p) => new OrderItem(p));
         const insertResult = await tx.orders.insert(order, items);
         return { insertResult, order, items };

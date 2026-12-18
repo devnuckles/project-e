@@ -3,12 +3,11 @@ import { ApiHeader, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
 import type { TokenService } from "../../identity/domain/ports/token.service";
 import { IDENTITY_TOKENS } from "../../identity/identity.tokens";
-import { GetCheckoutQuote } from "../application/get-checkout-quote";
+import { GetCheckoutQuote, type GetCheckoutQuoteResult } from "../application/get-checkout-quote";
 import { PlaceOrder } from "../application/place-order";
 import { toOrderResponse, type OrderResponse } from "../application/ordering-read-models";
 import { Order } from "../domain/order.entity";
 import { OrderItem } from "../domain/order-item.entity";
-import type { DeliveryZone } from "../domain/ordering.types";
 import { CheckoutQuoteDto } from "./dto/checkout-quote.dto";
 import { PlaceOrderDto } from "./dto/place-order.dto";
 
@@ -29,11 +28,14 @@ export class CheckoutController {
 
   @Post("quote")
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "Delivery charge, COD availability and advance-required flag for a district/thana" })
-  async quote(@Body() dto: CheckoutQuoteDto, @Req() req: Request): Promise<DeliveryZone> {
+  @ApiOperation({ summary: "Delivery charge (#5a), subtotal and coupon discount (#18) for a district/thana + cart" })
+  async quote(@Body() dto: CheckoutQuoteDto, @Req() req: Request): Promise<GetCheckoutQuoteResult> {
     return this.getCheckoutQuote.execute({
       district: dto.district,
       thana: dto.thana,
+      lines: dto.lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+      couponCode: dto.couponCode,
+      customerPhone: dto.phone,
       ip: clientIp(req),
       now: new Date(),
     });
@@ -60,6 +62,7 @@ export class CheckoutController {
       paymentMethod: dto.paymentMethod,
       consentTermsAccepted: dto.consentTermsAccepted,
       consentMarketingAccepted: dto.consentMarketingAccepted,
+      couponCode: dto.couponCode,
       authenticatedCustomerPhone: this.authenticatedCustomerPhone(req),
       ip: clientIp(req),
       now: new Date(),

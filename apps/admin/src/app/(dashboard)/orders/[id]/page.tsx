@@ -239,6 +239,12 @@ export default function OrderDetailPage() {
             <dt className="text-midnight/60">Delivery charge</dt>
             <dd className="text-midnight">{formatTaka(order.deliveryChargePoisha)}</dd>
           </div>
+          {order.couponCode ? (
+            <div className="flex justify-between">
+              <dt className="text-midnight/60">Coupon ({order.couponCode})</dt>
+              <dd className="text-midnight">-{formatTaka(order.discountPoisha)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between font-heading text-base">
             <dt className="text-midnight">Total</dt>
             <dd className="text-midnight">{formatTaka(order.totalPoisha)}</dd>

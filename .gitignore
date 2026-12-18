@@ -31,5 +31,8 @@ Thumbs.db
 # Local backups (server-side backups live outside the repo)
 backups/
 
+# Agent worktrees
+.claude/worktrees/
+
 # TypeScript build info
 *.tsbuildinfo

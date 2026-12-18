@@ -49,6 +49,14 @@ import { CatalogController } from "./interface/catalog.controller";
  * `GetVariantForOrder` is exported for the Ordering module to call
  * in-process (no REST) — see its own docblock for why it exists and why
  * it's an application use case rather than a cross-context repository port.
+ *
+ * `CategoryRepository`/`ProductRepository` tokens are also exported — the
+ * new Coupons module (specs/coupons.md #2/Security notes: "scope_ids are
+ * validated to be real, existing category/product ids at creation time")
+ * needs read-only existence checks for exactly these two, and a full
+ * repository-level port (rather than one more narrow read-only use case) is
+ * the right size here since Coupons only ever calls `findById`, which both
+ * ports already expose as-is — no new Catalog behaviour was added for this.
  */
 @Module({
   imports: [IdentityModule, InventoryModule],
@@ -88,6 +96,6 @@ import { CatalogController } from "./interface/catalog.controller";
     RemoveBlockedBrandTerm,
     ListBlockedBrandTerms,
   ],
-  exports: [RunScheduledPublishJob, GetVariantForOrder],
+  exports: [RunScheduledPublishJob, GetVariantForOrder, CATALOG_TOKENS.CategoryRepository, CATALOG_TOKENS.ProductRepository],
 })
 export class CatalogModule {}
