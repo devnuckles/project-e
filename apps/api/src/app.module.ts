@@ -13,6 +13,7 @@ import { ReleasesModule } from "./modules/releases/releases.module";
 import { FeatureFlagsModule } from "./modules/feature-flags/feature-flags.module";
 import { CourierModule } from "./modules/courier/courier.module";
 import { StoreSettingsModule } from "./modules/store-settings/store-settings.module";
+import { ReportingModule } from "./modules/reporting/reporting.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { StoreSettingsModule } from "./modules/store-settings/store-settings.mod
     FeatureFlagsModule,
     CourierModule,
     StoreSettingsModule,
+    ReportingModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

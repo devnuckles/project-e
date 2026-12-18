@@ -85,6 +85,9 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   messageTemplates: {
     NOT_FOUND: "That template or channel isn't available for this message.",
   },
+  reports: {
+    VALIDATION: "Check the date range — 'from' must be on or before 'to'.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {

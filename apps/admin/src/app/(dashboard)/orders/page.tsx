@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { formatTaka } from "@queens-export/shared";
 import { useAuth } from "@/lib/auth-context";
@@ -41,13 +42,26 @@ const SOURCE_LABEL: Record<OrderSource, string> = {
 
 export default function OrdersListPage() {
   const { accessToken } = useAuth();
+  // Read-once initial filter from the URL (e.g. the dashboard's "12 pending
+  // confirmation" stat links to `/orders?status=pending_confirmation`) — a
+  // plain useState initializer, not a synced-both-ways URL state, since
+  // nothing else on this page needs to read the query string back out.
+  const searchParams = useSearchParams();
+  const initialStatusParam = searchParams.get("status");
+  const initialStatus: "" | OrderStatus =
+    initialStatusParam && (ORDER_STATUSES as readonly string[]).includes(initialStatusParam)
+      ? (initialStatusParam as OrderStatus)
+      : "";
+  const initialSortParam = searchParams.get("sort");
+  const initialSort: "newest" | "oldest" = initialSortParam === "oldest" ? "oldest" : "newest";
+
   const [orders, setOrders] = useState<AdminOrder[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<"" | OrderStatus>("");
+  const [statusFilter, setStatusFilter] = useState<"" | OrderStatus>(initialStatus);
   const [sourceFilter, setSourceFilter] = useState<"" | OrderSource>("");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<"newest" | "oldest">("newest");
+  const [sort, setSort] = useState<"newest" | "oldest">(initialSort);
   const [reloadToken, setReloadToken] = useState(0);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());

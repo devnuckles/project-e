@@ -829,3 +829,82 @@ export function setMessageTemplate(
     authHeader(accessToken)
   );
 }
+
+// --- Dashboard and reports (specs/dashboard-reports.md) — Owner/Manager/
+// Order desk per the PRD's "Reports" permissions row; Packer/Support/
+// Content editor get a 403 (copyForApiError's generic FORBIDDEN_MESSAGE).
+export type LowStockVariant = {
+  variantId: string;
+  productId: string;
+  sku: string;
+  size: string;
+  colour: string;
+  productTitleEn: string | null;
+  productTitleBn: string | null;
+  available: number;
+};
+
+export type AdminDashboard = {
+  todayOrderCount: number;
+  todayRevenuePoisha: number;
+  pendingConfirmationCount: number;
+  readyToDispatchCount: number;
+  codDueFromCouriers: { orderCount: number; amountPoisha: number };
+  lowStockVariants: LowStockVariant[];
+};
+
+export function getAdminDashboard(accessToken: string): Promise<AdminDashboard> {
+  return get<AdminDashboard>("/admin/dashboard", authHeader(accessToken));
+}
+
+export const SALES_REPORT_GROUP_BYS = ["day", "category", "product", "channel"] as const;
+export type SalesReportGroupBy = (typeof SALES_REPORT_GROUP_BYS)[number];
+
+export type SalesReportRow = {
+  key: string;
+  label: string;
+  orderCount: number;
+  itemsSold: number;
+  revenuePoisha: number;
+};
+
+export type SalesReport = {
+  groupBy: SalesReportGroupBy;
+  from: string;
+  to: string;
+  rows: SalesReportRow[];
+};
+
+export type SalesReportFilter = { groupBy: SalesReportGroupBy; from?: string; to?: string };
+
+export function getSalesReport(accessToken: string, filter: SalesReportFilter): Promise<SalesReport> {
+  const qs = toQueryString({ group_by: filter.groupBy, from: filter.from, to: filter.to });
+  return get<SalesReport>(`/admin/reports/sales${qs}`, authHeader(accessToken));
+}
+
+// Binary CSV response — doesn't go through the JSON `request()` wrapper, same
+// precedent as downloadCourierDocument's PDF blob fetch above.
+export async function downloadSalesReportCsv(accessToken: string, filter: SalesReportFilter): Promise<Blob> {
+  const qs = toQueryString({ group_by: filter.groupBy, from: filter.from, to: filter.to, format: "csv" });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/admin/reports/sales${qs}`, {
+      method: "GET",
+      credentials: "include",
+      headers: authHeader(accessToken),
+    });
+  } catch {
+    throw new ApiError(0, "Network request failed");
+  }
+  if (!response.ok) {
+    const text = await response.text();
+    let body: ErrorBody = {};
+    try {
+      body = text ? (JSON.parse(text) as ErrorBody) : {};
+    } catch {
+      body = {};
+    }
+    throw new ApiError(response.status, body.message ?? "Request failed", body.code);
+  }
+  return response.blob();
+}

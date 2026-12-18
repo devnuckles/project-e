@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/", label: "Dashboard" },
   { href: "/orders", label: "Orders" },
   { href: "/products", label: "Products" },
+  { href: "/reports/sales", label: "Reports" },
   { href: "/staff", label: "Staff" },
   { href: "/settings/store", label: "Store & legal" },
   { href: "/settings/couriers", label: "Couriers" },

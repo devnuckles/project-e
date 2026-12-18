@@ -61,6 +61,9 @@ export const envSchema = z.object({
   SETTINGS_CREDENTIAL_ENCRYPTION_KEY: z
     .string()
     .regex(/^[0-9a-f]{64}$/i, "SETTINGS_CREDENTIAL_ENCRYPTION_KEY must be 32 random bytes as hex (64 chars)"),
+  // specs/dashboard-reports.md #1 — see reporting/application/reporting-config.ts
+  // for why 5 is a documented judgment call, not a spec-given number.
+  REPORTING_LOW_STOCK_THRESHOLD: z.coerce.number().int().positive().default(5),
 });
 
 export type Env = z.infer<typeof envSchema>;
