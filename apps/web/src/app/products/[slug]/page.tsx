@@ -110,7 +110,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
             {product.titleBn ? <p className="font-bangla text-base text-midnight/70">{product.titleBn}</p> : null}
           </div>
 
-          <VariantSelector variants={variants} />
+          <VariantSelector
+            variants={variants}
+            productSlug={product.slug}
+            productTitle={title}
+            imageUrl={images.find((image) => !image.isVideo)?.url ?? ""}
+          />
 
           {product.descriptionEn || product.descriptionBn ? (
             <div className="flex flex-col gap-2 border-t border-midnight/10 pt-4 text-sm text-midnight/80">

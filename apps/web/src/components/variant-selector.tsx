@@ -1,12 +1,25 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatTaka } from "@queens-export/shared";
 import type { ProductVariant } from "@/lib/catalog-api";
+import { useCart } from "@/context/cart-context";
+
+const MAX_QUANTITY = 10;
+const ADDED_FEEDBACK_MS = 2000;
+
+interface VariantSelectorProps {
+  variants: readonly ProductVariant[];
+  /** Identity fields for the cart line item — this component builds `CartLineItem`s, it doesn't own cart state. */
+  productSlug: string;
+  productTitle: string;
+  imageUrl: string;
+}
 
 /**
  * The one genuinely interactive piece of the product page (colour/size
- * selection) — everything else on the page is a Server Component.
+ * selection, quantity and add-to-cart) — everything else on the page is a
+ * Server Component.
  *
  * Stock per variant comes from the API as `stockStatus`:
  * "in_stock" | "sold_out" | "unknown" (catalog-read-models.ts `toStockStatus`,
@@ -17,12 +30,9 @@ import type { ProductVariant } from "@/lib/catalog-api";
  * gives us: sold out (struck through, disabled), in stock (normal,
  * selectable) and unknown (selectable — fails open, same as the backend's
  * own comment — with a small disclosure note).
- *
- * No real "add to cart": this pass is browse/discover only (explicit scope
- * boundary), so the button below is honestly disabled rather than a dead
- * click.
  */
-export function VariantSelector({ variants }: { variants: readonly ProductVariant[] }) {
+export function VariantSelector({ variants, productSlug, productTitle, imageUrl }: VariantSelectorProps) {
+  const { addItem } = useCart();
   const colours = useMemo(() => Array.from(new Set(variants.map((v) => v.colour))), [variants]);
   const [selectedColour, setSelectedColour] = useState<string | undefined>(colours[0]);
   const [selectedSize, setSelectedSize] = useState<string | undefined>(undefined);
@@ -36,6 +46,49 @@ export function VariantSelector({ variants }: { variants: readonly ProductVarian
     () => sizesForColour.find((v) => v.size === selectedSize),
     [sizesForColour, selectedSize]
   );
+
+  const [quantity, setQuantity] = useState(1);
+  const [added, setAdded] = useState(false);
+
+  // A fresh size/colour pick means a fresh "add to cart" decision — drop any
+  // stale success state and reset quantity back to the default.
+  useEffect(() => {
+    setAdded(false);
+    setQuantity(1);
+  }, [selectedVariant?.id]);
+
+  useEffect(() => {
+    if (!added) return;
+    const timeout = setTimeout(() => setAdded(false), ADDED_FEEDBACK_MS);
+    return () => clearTimeout(timeout);
+  }, [added]);
+
+  const canAdd = selectedVariant !== undefined && selectedVariant.stockStatus !== "sold_out";
+
+  const handleAddToCart = () => {
+    if (!selectedVariant || !canAdd) return;
+    addItem(
+      {
+        variantId: selectedVariant.id,
+        productSlug,
+        productTitle,
+        colour: selectedVariant.colour,
+        size: selectedVariant.size,
+        unitPricePoisha: selectedVariant.pricePoisha,
+        imageUrl,
+      },
+      quantity
+    );
+    setAdded(true);
+  };
+
+  const addToCartLabel = !selectedVariant
+    ? "Select a size"
+    : selectedVariant.stockStatus === "sold_out"
+      ? "Sold out"
+      : added
+        ? "Added ✓"
+        : "Add to cart";
 
   const prices = variants.map((v) => v.pricePoisha);
   const min = Math.min(...prices);
@@ -112,15 +165,51 @@ export function VariantSelector({ variants }: { variants: readonly ProductVarian
         ) : null}
       </div>
 
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        title="Online checkout is coming soon — message us to order"
-        className="mt-2 min-h-[44px] cursor-not-allowed rounded-md border border-midnight/20 bg-petal px-4 text-sm font-semibold text-midnight/50"
-      >
-        Add to cart — coming soon
-      </button>
+      <div className="mt-2 flex items-center gap-3">
+        <div className="flex items-center rounded-md border border-midnight/20">
+          <button
+            type="button"
+            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+            disabled={!canAdd || quantity <= 1}
+            aria-label="Decrease quantity"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-base font-medium text-midnight transition hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:cursor-not-allowed disabled:text-midnight/30"
+          >
+            &minus;
+          </button>
+          <span className="w-8 text-center text-sm font-medium text-midnight" aria-live="polite">
+            {quantity}
+          </span>
+          <button
+            type="button"
+            onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
+            disabled={!canAdd || quantity >= MAX_QUANTITY}
+            aria-label="Increase quantity"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center text-base font-medium text-midnight transition hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:cursor-not-allowed disabled:text-midnight/30"
+          >
+            +
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleAddToCart}
+          disabled={!canAdd}
+          aria-disabled={!canAdd}
+          title={canAdd ? undefined : "Select an in-stock size to continue"}
+          className={`min-h-[44px] flex-1 rounded-md px-4 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid ${
+            !canAdd
+              ? "cursor-not-allowed border border-midnight/20 bg-petal text-midnight/50"
+              : added
+                ? "bg-midnight text-white"
+                : "bg-deep-orchid text-white hover:bg-deep-orchid/90"
+          }`}
+        >
+          {addToCartLabel}
+        </button>
+      </div>
+      <p role="status" aria-live="polite" className="sr-only">
+        {added ? "Added to cart." : ""}
+      </p>
     </div>
   );
 }
