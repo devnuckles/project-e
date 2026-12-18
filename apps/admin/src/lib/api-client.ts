@@ -725,3 +725,107 @@ export function createCoupon(accessToken: string, input: CreateCouponInput): Pro
 export function updateCoupon(accessToken: string, id: string, input: UpdateCouponInput): Promise<AdminCoupon> {
   return put<AdminCoupon>(`/admin/coupons/${encodeURIComponent(id)}`, input, authHeader(accessToken));
 }
+
+// --- Store settings (specs/store-settings.md) — store/legal facts and logo,
+// Owner/Manager. GET itself is the access gate: a 403 means neither role.
+export type StoreSettings = {
+  storeName: string;
+  logoUrl: string | null;
+  tradeLicenceNumber: string | null;
+  businessId: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  contactAddress: string | null;
+  policyTermsBn: string | null;
+  policyTermsEn: string | null;
+  policyPrivacyBn: string | null;
+  policyPrivacyEn: string | null;
+  policyReturnExchangeBn: string | null;
+  policyReturnExchangeEn: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+export type UpdateStoreSettingsInput = Partial<
+  Omit<StoreSettings, "logoUrl" | "updatedAt" | "updatedBy">
+>;
+
+export function getStoreSettings(accessToken: string): Promise<StoreSettings> {
+  return get<StoreSettings>("/admin/settings/store", authHeader(accessToken));
+}
+
+export function updateStoreSettings(accessToken: string, input: UpdateStoreSettingsInput): Promise<StoreSettings> {
+  return patch<StoreSettings>("/admin/settings/store", input, authHeader(accessToken));
+}
+
+export function uploadStoreLogo(
+  accessToken: string,
+  input: { filename: string; mimeType: string; dataBase64: string }
+): Promise<StoreSettings> {
+  return post<StoreSettings>("/admin/settings/store/logo", input, authHeader(accessToken));
+}
+
+// --- Payment/courier credentials (specs/store-settings.md) — Owner only.
+// A saved value is never returned; only isSet/maskedValue.
+export type CredentialProvider = "sslcommerz" | "sms" | "pathao" | "steadfast";
+
+export type PaymentCredential = {
+  key: string;
+  label: string;
+  description: string;
+  provider: CredentialProvider;
+  isSet: boolean;
+  maskedValue: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+export function listPaymentCredentials(accessToken: string): Promise<PaymentCredential[]> {
+  return get<PaymentCredential[]>("/admin/settings/payment-credentials", authHeader(accessToken));
+}
+
+export function setPaymentCredential(accessToken: string, key: string, value: string): Promise<void> {
+  return put<void>(`/admin/settings/payment-credentials/${encodeURIComponent(key)}`, { value }, authHeader(accessToken));
+}
+
+export function clearPaymentCredential(accessToken: string, key: string): Promise<void> {
+  return del<void>(`/admin/settings/payment-credentials/${encodeURIComponent(key)}`, authHeader(accessToken));
+}
+
+// --- Message templates (specs/store-settings.md) — Owner/Manager.
+export const MESSAGE_CHANNELS = ["sms", "whatsapp", "email"] as const;
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[number];
+
+export const MESSAGE_LANGUAGES = ["bn", "en"] as const;
+export type MessageLanguage = (typeof MESSAGE_LANGUAGES)[number];
+
+export type MessageTemplate = {
+  key: string;
+  label: string;
+  description: string;
+  channel: MessageChannel;
+  language: MessageLanguage;
+  variables: string[];
+  body: string;
+  active: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+export function listMessageTemplates(accessToken: string): Promise<MessageTemplate[]> {
+  return get<MessageTemplate[]>("/admin/settings/message-templates", authHeader(accessToken));
+}
+
+export function setMessageTemplate(
+  accessToken: string,
+  key: string,
+  channel: MessageChannel,
+  language: MessageLanguage,
+  input: { body: string; active: boolean }
+): Promise<void> {
+  return put<void>(
+    `/admin/settings/message-templates/${encodeURIComponent(key)}/${channel}/${language}`,
+    input,
+    authHeader(accessToken)
+  );
+}

@@ -78,6 +78,13 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   deliveryZones: {
     NOT_FOUND: "That delivery zone couldn't be found — it may have been removed.",
   },
+  paymentCredentials: {
+    NOT_FOUND: "That credential isn't recognised — ask an engineer to add it first.",
+    VALIDATION: "Enter a value, or leave it blank and skip saving to keep the existing one.",
+  },
+  messageTemplates: {
+    NOT_FOUND: "That template or channel isn't available for this message.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {

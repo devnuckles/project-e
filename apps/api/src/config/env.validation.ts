@@ -54,6 +54,13 @@ export const envSchema = z.object({
   // The placeholder default only matters in dev; it rejects every real
   // webhook call until an Owner sets a real value in production.
   STEADFAST_WEBHOOK_TOKEN: z.string().min(1).default("dev-steadfast-webhook-token-not-configured"),
+  // specs/store-settings.md "Security notes" — encrypts payment_credentials
+  // .value_encrypted at rest (AES-256-GCM), same hex-32-bytes shape as
+  // TOTP_SECRET_ENCRYPTION_KEY but a separate key: never reused across
+  // cryptographic purposes.
+  SETTINGS_CREDENTIAL_ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/i, "SETTINGS_CREDENTIAL_ENCRYPTION_KEY must be 32 random bytes as hex (64 chars)"),
 });
 
 export type Env = z.infer<typeof envSchema>;

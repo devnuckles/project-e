@@ -12,6 +12,7 @@ import { OrderingModule } from "./modules/ordering/ordering.module";
 import { ReleasesModule } from "./modules/releases/releases.module";
 import { FeatureFlagsModule } from "./modules/feature-flags/feature-flags.module";
 import { CourierModule } from "./modules/courier/courier.module";
+import { StoreSettingsModule } from "./modules/store-settings/store-settings.module";
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { CourierModule } from "./modules/courier/courier.module";
     ReleasesModule,
     FeatureFlagsModule,
     CourierModule,
+    StoreSettingsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
