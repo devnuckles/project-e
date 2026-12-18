@@ -178,6 +178,11 @@ export default function ProductsListPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
+                  {product.featured ? (
+                    <span className="inline-flex min-h-[28px] items-center rounded-full bg-violet/10 px-3 py-1 font-heading text-xs tracking-wide text-violet">
+                      Bestseller
+                    </span>
+                  ) : null}
                   <StatusBadge status={product.status} />
                   <span className="text-sm text-deep-orchid">Edit →</span>
                 </div>

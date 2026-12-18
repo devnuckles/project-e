@@ -120,6 +120,17 @@ export const productFormSchema = z.object({
   careNotesEn: z.string().trim().optional(),
   qcDate: z.string().trim().optional(),
   qcStitchingNotes: z.string().trim().optional(),
+  // specs/merchandising.md #1: admin-curated bestseller flag, never computed.
+  // Kept a string ("true"/"") like every other field here (e.g.
+  // fabricWeightGsm) since the form state is Record<key, string> — converted
+  // to a real boolean at the API boundary, see the two product form pages.
+  featured: z.string().optional(),
+  // specs/seo.md #1: already round-trip through PATCH /admin/catalog/products/:id —
+  // this form just surfaces the fields that already exist end-to-end.
+  metaTitleBn: z.string().trim().optional(),
+  metaTitleEn: z.string().trim().optional(),
+  metaDescriptionBn: z.string().trim().optional(),
+  metaDescriptionEn: z.string().trim().optional(),
 });
 export type ProductFormInput = z.infer<typeof productFormSchema>;
 
@@ -157,3 +168,18 @@ export type VariantFormInput = z.infer<typeof variantFormSchema>;
 export function takaToPoisha(taka: string): number {
   return Math.round(Number(taka) * 100);
 }
+
+// --- Banners (specs/merchandising.md) ---------------------------------------
+// mediaUrl is filled in by the (stand-in) upload mechanism, same limitation
+// as Catalog's product images — see apps/admin's banner form component.
+export const bannerFormSchema = z.object({
+  mediaUrl: z.string().trim().min(1, "Upload or paste a media URL."),
+  altText: z.string().trim().optional(),
+  headline: z.string().trim().min(1, "Enter a headline."),
+  linkTarget: z.string().trim().min(1, "Enter a link target, e.g. /products?category=jeans."),
+  // datetime-local input value, e.g. "2026-03-01T00:00" — converted to an ISO
+  // string at the API boundary; blank means an open-ended schedule bound.
+  startsAt: z.string().trim().optional(),
+  endsAt: z.string().trim().optional(),
+});
+export type BannerFormInput = z.infer<typeof bannerFormSchema>;

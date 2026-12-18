@@ -35,6 +35,26 @@ export function Field({
   );
 }
 
+export function CheckboxField({
+  label,
+  hint,
+  ...inputProps
+}: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <label className="flex min-h-[44px] cursor-pointer items-start gap-3 text-left">
+      <input
+        type="checkbox"
+        {...inputProps}
+        className="mt-1 h-5 w-5 shrink-0 rounded border-midnight/30 text-deep-orchid outline-none focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
+      />
+      <span className="flex flex-col">
+        <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">{label}</span>
+        {hint ? <span className="text-xs text-midnight/60">{hint}</span> : null}
+      </span>
+    </label>
+  );
+}
+
 export function SelectField({
   label,
   error,
@@ -63,8 +83,9 @@ export function SelectField({
 export function TextArea({
   label,
   error,
+  hint,
   ...textareaProps
-}: { label: string; error?: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: { label: string; error?: string; hint?: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <label className="flex flex-col gap-1.5 text-left">
       <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">{label}</span>
@@ -74,6 +95,7 @@ export function TextArea({
         rows={textareaProps.rows ?? 3}
         className="min-h-[88px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
       />
+      {hint && !error ? <span className="text-xs text-midnight/60">{hint}</span> : null}
       {error ? (
         <span className="text-xs text-deep-orchid" role="alert">
           {error}

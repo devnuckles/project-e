@@ -18,6 +18,7 @@ import {
 import { copyForApiError } from "@/lib/api-errors";
 import { productFormSchema, type ProductFormInput } from "@/lib/validation";
 import {
+  CheckboxField,
   ErrorBanner,
   Field,
   GhostButton,
@@ -47,6 +48,11 @@ function toFormState(product: AdminProduct): ProductFormInput {
     careNotesEn: product.careNotesEn ?? "",
     qcDate: product.qcDate ? product.qcDate.slice(0, 10) : "",
     qcStitchingNotes: product.qcStitchingNotes ?? "",
+    featured: product.featured ? "true" : "",
+    metaTitleBn: product.metaTitleBn ?? "",
+    metaTitleEn: product.metaTitleEn ?? "",
+    metaDescriptionBn: product.metaDescriptionBn ?? "",
+    metaDescriptionEn: product.metaDescriptionEn ?? "",
   };
 }
 
@@ -137,6 +143,11 @@ export default function ProductDetailPage() {
         careNotesEn: data.careNotesEn || undefined,
         qcDate: data.qcDate || undefined,
         qcStitchingNotes: data.qcStitchingNotes || undefined,
+        featured: data.featured === "true",
+        metaTitleBn: data.metaTitleBn || undefined,
+        metaTitleEn: data.metaTitleEn || undefined,
+        metaDescriptionBn: data.metaDescriptionBn || undefined,
+        metaDescriptionEn: data.metaDescriptionEn || undefined,
       });
       setSavedAt(Date.now());
       load();
@@ -318,6 +329,52 @@ export default function ProductDetailPage() {
             onChange={(e) => update("qcStitchingNotes", e.target.value)}
             disabled={submitting}
           />
+
+          <CheckboxField
+            label="Bestseller"
+            hint="specs/merchandising.md #1 — set this only when real sales back it up, never a guess."
+            checked={form.featured === "true"}
+            onChange={(e) => update("featured", e.target.checked ? "true" : "")}
+            disabled={submitting}
+          />
+
+          <div className="border-t border-midnight/10 pt-4">
+            <h3 className="mb-3 font-heading text-sm uppercase tracking-wide text-midnight/70">
+              Search &amp; social preview
+            </h3>
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Meta title (English)"
+                  value={form.metaTitleEn}
+                  onChange={(e) => update("metaTitleEn", e.target.value)}
+                  hint="Falls back to the product title when blank."
+                  disabled={submitting}
+                />
+                <Field
+                  label="Meta title (Bangla)"
+                  value={form.metaTitleBn}
+                  onChange={(e) => update("metaTitleBn", e.target.value)}
+                  disabled={submitting}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextArea
+                  label="Meta description (English)"
+                  value={form.metaDescriptionEn}
+                  onChange={(e) => update("metaDescriptionEn", e.target.value)}
+                  hint="Falls back to the product description when blank."
+                  disabled={submitting}
+                />
+                <TextArea
+                  label="Meta description (Bangla)"
+                  value={form.metaDescriptionBn}
+                  onChange={(e) => update("metaDescriptionBn", e.target.value)}
+                  disabled={submitting}
+                />
+              </div>
+            </div>
+          </div>
 
           <div>
             <PrimaryButton type="submit" pending={submitting}>

@@ -23,6 +23,8 @@ interface ProductRow extends QueryResultRow {
   size_chart_id: string | null;
   status: ProductProps["status"];
   scheduled_publish_at: Date | null;
+  featured: boolean;
+  published_at: Date | null;
   meta_title_bn: string | null;
   meta_title_en: string | null;
   meta_description_bn: string | null;
@@ -91,6 +93,10 @@ export class PgProductRepository implements ProductRepository {
       params.push(filter.colour);
       conditions.push(`EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id AND v.colour = $${params.length})`);
     }
+    if (filter.featured !== undefined) {
+      params.push(filter.featured);
+      conditions.push(`featured = $${params.length}`);
+    }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
     const orderBy =
@@ -120,7 +126,7 @@ export class PgProductRepository implements ProductRepository {
          fit = $8, fabric_composition = $9, fabric_weight_gsm = $10, care_notes_bn = $11, care_notes_en = $12,
          qc_date = $13, qc_stitching_notes = $14, size_chart_id = $15, status = $16, scheduled_publish_at = $17,
          meta_title_bn = $18, meta_title_en = $19, meta_description_bn = $20, meta_description_en = $21,
-         updated_at = $22, shipping_weight_grams = $23
+         updated_at = $22, shipping_weight_grams = $23, featured = $24, published_at = $25
        WHERE id = $1`,
       [
         props.id,
@@ -146,6 +152,8 @@ export class PgProductRepository implements ProductRepository {
         props.metaDescriptionEn,
         props.updatedAt,
         props.shippingWeightGrams,
+        props.featured,
+        props.publishedAt,
       ]
     );
   }
@@ -158,8 +166,8 @@ export class PgProductRepository implements ProductRepository {
          fit, fabric_composition, fabric_weight_gsm, care_notes_bn, care_notes_en,
          qc_date, qc_stitching_notes, size_chart_id, status, scheduled_publish_at,
          meta_title_bn, meta_title_en, meta_description_bn, meta_description_en,
-         created_at, updated_at, shipping_weight_grams
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
+         created_at, updated_at, shipping_weight_grams, featured, published_at
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)`,
       [
         props.id,
         props.slug,
@@ -185,6 +193,8 @@ export class PgProductRepository implements ProductRepository {
         props.createdAt,
         props.updatedAt,
         props.shippingWeightGrams,
+        props.featured,
+        props.publishedAt,
       ]
     );
   }
@@ -218,6 +228,8 @@ function toEntity(row: ProductRow): Product {
     sizeChartId: row.size_chart_id,
     status: row.status,
     scheduledPublishAt: row.scheduled_publish_at,
+    featured: row.featured,
+    publishedAt: row.published_at,
     metaTitleBn: row.meta_title_bn,
     metaTitleEn: row.meta_title_en,
     metaDescriptionBn: row.meta_description_bn,

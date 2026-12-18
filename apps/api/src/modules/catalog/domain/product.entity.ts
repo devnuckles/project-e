@@ -20,6 +20,10 @@ export interface ProductProps {
   readonly sizeChartId: string | null;
   readonly status: ProductStatus;
   readonly scheduledPublishAt: Date | null;
+  /** specs/merchandising.md #1: admin-curated bestseller flag, never computed. */
+  readonly featured: boolean;
+  /** specs/merchandising.md #3: set once on first publish; backs the "New" badge window. */
+  readonly publishedAt: Date | null;
   readonly metaTitleBn: string | null;
   readonly metaTitleEn: string | null;
   readonly metaDescriptionBn: string | null;
@@ -70,6 +74,10 @@ export class Product {
     return this.props.status === "published";
   }
 
+  get featured(): boolean {
+    return this.props.featured;
+  }
+
   /** specs/catalog.md #1: both languages are required content fields. */
   hasBilingualTitleAndDescription(): boolean {
     return Boolean(
@@ -77,8 +85,14 @@ export class Product {
     );
   }
 
+  /** specs/merchandising.md #3: `publishedAt` is set only the first time — a later re-publish never resets it. */
   withPublished(): Product {
-    return new Product({ ...this.props, status: "published", scheduledPublishAt: null });
+    return new Product({
+      ...this.props,
+      status: "published",
+      scheduledPublishAt: null,
+      publishedAt: this.props.publishedAt ?? new Date(),
+    });
   }
 
   withUnpublished(): Product {

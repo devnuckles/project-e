@@ -7,6 +7,8 @@ export interface ProductListFilter {
   readonly fabricComposition?: string;
   readonly minPricePoisha?: number;
   readonly maxPricePoisha?: number;
+  /** specs/merchandising.md #1: the "Best sellers" storefront rail filters on this. */
+  readonly featured?: boolean;
   readonly sort?: "newest" | "price_asc" | "price_desc";
   /** Admin listing sees every status; the public listing always passes "published". */
   readonly status?: "draft" | "published" | "scheduled";

@@ -52,4 +52,17 @@ describe("ListProductsForStorefront", () => {
 
     expect(await list.execute({ inStockOnly: true })).toHaveLength(0);
   });
+
+  it("featured filters to only admin-curated bestsellers (specs/merchandising.md #1)", async () => {
+    const { products, variants, images, list } = setup();
+    products.seed(buildProduct({ id: "p1", status: "published", featured: true }));
+    variants.seed(buildVariant({ id: "v1", productId: "p1" }));
+    images.seed(buildImage({ id: "i1", productId: "p1" }));
+    products.seed(buildProduct({ id: "p2", status: "published", featured: false }));
+    variants.seed(buildVariant({ id: "v2", productId: "p2" }));
+    images.seed(buildImage({ id: "i2", productId: "p2" }));
+
+    const result = await list.execute({ featured: true });
+    expect(result.map((r) => r.product.id)).toEqual(["p1"]);
+  });
 });

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatTaka } from "@queens-export/shared";
 import type { ProductVariant } from "@/lib/catalog-api";
 import { useCart } from "@/context/cart-context";
+import { saleDiscountPercent } from "@/lib/product-helpers";
 
 const MAX_QUANTITY = 10;
 const ADDED_FEEDBACK_MS = 2000;
@@ -99,9 +100,25 @@ export function VariantSelector({ variants, productSlug, productTitle, imageUrl 
       ? formatTaka(min)
       : `${formatTaka(min)}–${formatTaka(max)}`;
 
+  // specs/merchandising.md #2: only once a specific variant is selected —
+  // a price range can't honestly carry a single discount percentage.
+  const selectedDiscountPercent = selectedVariant ? saleDiscountPercent(selectedVariant) : null;
+
   return (
     <div className="flex flex-col gap-4">
-      <p className="font-heading text-xl text-midnight">{priceLabel}</p>
+      <div className="flex flex-wrap items-baseline gap-2">
+        <p className="font-heading text-xl text-midnight">{priceLabel}</p>
+        {selectedVariant?.compareAtPricePoisha && selectedDiscountPercent !== null ? (
+          <>
+            <span className="text-sm text-midnight/40 line-through">
+              {formatTaka(selectedVariant.compareAtPricePoisha)}
+            </span>
+            <span className="rounded bg-midnight px-2 py-0.5 text-xs font-medium text-white">
+              -{selectedDiscountPercent}%
+            </span>
+          </>
+        ) : null}
+      </div>
 
       {colours.length > 1 ? (
         <div className="flex flex-col gap-2">

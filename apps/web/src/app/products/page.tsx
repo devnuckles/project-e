@@ -6,11 +6,6 @@ import { CategoryFilterNav } from "@/components/category-filter-nav";
 import { ProductCard } from "@/components/product-card";
 import { PaginationNav } from "@/components/pagination-nav";
 
-export const metadata: Metadata = {
-  title: "Shop",
-  description: "Browse export-quality jeans, palazzo, tees, shirts and tops from Queen's Export.",
-};
-
 const PAGE_SIZE = 12;
 
 const SORT_OPTIONS = [
@@ -25,6 +20,45 @@ type SearchParams = Record<string, string | string[] | undefined>;
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * specs/seo.md #2, #3: a canonical per resolved category (not the bare
+ * /products URL) so search engines don't see every filtered view as a
+ * duplicate of the unfiltered listing — the plain /products listing's own
+ * canonical is itself.
+ */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SearchParams> }): Promise<Metadata> {
+  const sp = await searchParams;
+  const categorySlug = firstValue(sp.category);
+  if (!categorySlug) {
+    return {
+      title: "Shop",
+      description: "Browse export-quality jeans, palazzo, tees, shirts and tops from Queen's Export.",
+      alternates: { canonical: "/products" },
+      openGraph: { title: "Shop", description: "Browse export-quality jeans, palazzo, tees, shirts and tops.", url: "/products" },
+    };
+  }
+
+  try {
+    const categories = await fetchCategories();
+    const category = categories.find((c) => c.slug === categorySlug);
+    if (!category) {
+      return { title: "Shop", alternates: { canonical: "/products" } };
+    }
+    const title = `${category.nameEn} — Queen's Export`;
+    const description = `Shop ${category.nameEn.toLowerCase()} — export-quality, QC-passed, cash on delivery.`;
+    const canonicalPath = `/products?category=${category.slug}`;
+    return {
+      title,
+      description,
+      alternates: { canonical: canonicalPath },
+      openGraph: { title, description, url: canonicalPath },
+    };
+  } catch {
+    // Best-effort — the page body's own error state covers the user-visible failure.
+    return { title: "Shop", alternates: { canonical: "/products" } };
+  }
 }
 
 function SortLinks({ categorySlug, sort }: { categorySlug?: string; sort?: SortValue }) {
@@ -95,9 +129,30 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
+  // specs/seo.md #6: Home -> Shop -> {Category}, only when a category is resolved.
+  const breadcrumbJsonLd = activeCategory
+    ? {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+          { "@type": "ListItem", position: 2, name: "Shop", item: "/products" },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: activeCategory.nameEn,
+            item: `/products?category=${activeCategory.slug}`,
+          },
+        ],
+      }
+    : null;
+
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="font-heading text-2xl text-midnight">Shop</h1>
+      {breadcrumbJsonLd ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+      ) : null}
+      <h1 className="font-heading text-2xl text-midnight">{activeCategory ? activeCategory.nameEn : "Shop"}</h1>
 
       {loadError ? (
         <p

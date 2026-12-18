@@ -240,6 +240,8 @@ export type AdminProduct = {
   sizeChartId: string | null;
   status: ProductStatus;
   scheduledPublishAt: string | null;
+  featured: boolean;
+  publishedAt: string | null;
   metaTitleBn: string | null;
   metaTitleEn: string | null;
   metaDescriptionBn: string | null;
@@ -278,6 +280,11 @@ export type CreateProductInput = {
   careNotesEn?: string;
   qcDate?: string;
   qcStitchingNotes?: string;
+  featured?: boolean;
+  metaTitleBn?: string;
+  metaTitleEn?: string;
+  metaDescriptionBn?: string;
+  metaDescriptionEn?: string;
 };
 
 export type UpdateProductInput = Partial<CreateProductInput>;
@@ -587,6 +594,57 @@ export async function downloadCourierDocument(
 
 export function listCourierDistrictDefaults(accessToken: string): Promise<CourierDistrictDefault[]> {
   return get<CourierDistrictDefault[]>("/admin/settings/courier-district-defaults", authHeader(accessToken));
+}
+
+// --- Banners (specs/merchandising.md) — Owner/Manager/Content editor. Admin
+// read/write always shows every banner, any schedule state, ordered by
+// sort_order — the public "is it live right now" check (specs/merchandising.md
+// #7) only applies to the storefront's own read, not this admin list.
+export type Banner = {
+  id: string;
+  mediaUrl: string;
+  altText: string | null;
+  headline: string;
+  linkTarget: string;
+  startsAt: string | null;
+  endsAt: string | null;
+  active: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateBannerInput = {
+  mediaUrl: string;
+  altText?: string;
+  headline: string;
+  linkTarget: string;
+  startsAt?: string;
+  endsAt?: string;
+  active?: boolean;
+  sortOrder?: number;
+};
+
+export type UpdateBannerInput = Partial<CreateBannerInput>;
+
+export function listAdminBanners(accessToken: string): Promise<Banner[]> {
+  return get<Banner[]>("/admin/content/banners", authHeader(accessToken));
+}
+
+export function createAdminBanner(accessToken: string, input: CreateBannerInput): Promise<Banner> {
+  return post<Banner>("/admin/content/banners", input, authHeader(accessToken));
+}
+
+export function updateAdminBanner(accessToken: string, bannerId: string, input: UpdateBannerInput): Promise<void> {
+  return patch<void>(`/admin/content/banners/${bannerId}`, input, authHeader(accessToken));
+}
+
+export function deleteAdminBanner(accessToken: string, bannerId: string): Promise<void> {
+  return del<void>(`/admin/content/banners/${bannerId}`, authHeader(accessToken));
+}
+
+export function reorderAdminBanners(accessToken: string, orderedBannerIds: string[]): Promise<void> {
+  return patch<void>("/admin/content/banners/order", { orderedBannerIds }, authHeader(accessToken));
 }
 
 export function setCourierDistrictDefault(

@@ -14,6 +14,8 @@ export interface ListProductsForStorefrontInput {
   readonly fabricComposition?: string;
   readonly minPricePoisha?: number;
   readonly maxPricePoisha?: number;
+  /** specs/merchandising.md #1: the "Best sellers" home rail. */
+  readonly featured?: boolean;
   readonly sort?: "newest" | "price_asc" | "price_desc";
   readonly size?: string;
   readonly inStockOnly?: boolean;
@@ -42,6 +44,7 @@ export class ListProductsForStorefront {
       fabricComposition: input.fabricComposition,
       minPricePoisha: input.minPricePoisha,
       maxPricePoisha: input.maxPricePoisha,
+      featured: input.featured,
       sort: input.sort,
       status: "published",
     });

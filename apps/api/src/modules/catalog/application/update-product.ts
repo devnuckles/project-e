@@ -5,7 +5,10 @@ import { SlugAlreadyExistsError, SlugImmutableError } from "../domain/catalog.er
 import type { ProductProps } from "../domain/product.entity";
 import type { ProductRepository } from "../domain/ports/product.repository";
 
-export type UpdateProductInput = Partial<Omit<ProductProps, "id" | "createdAt" | "updatedAt" | "status" | "scheduledPublishAt">> & {
+/** specs/merchandising.md #3: `publishedAt` is system-managed (set by PublishProduct), never admin-editable directly. */
+export type UpdateProductInput = Partial<
+  Omit<ProductProps, "id" | "createdAt" | "updatedAt" | "status" | "scheduledPublishAt" | "publishedAt">
+> & {
   readonly productId: string;
 };
 

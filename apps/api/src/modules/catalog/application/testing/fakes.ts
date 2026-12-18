@@ -43,7 +43,11 @@ export class FakeProductRepository implements ProductRepository {
   }
 
   async list(filter: ProductListFilter): Promise<readonly Product[]> {
-    return [...this.byId.values()].filter((p) => !filter.status || p.status === filter.status);
+    return [...this.byId.values()].filter(
+      (p) =>
+        (!filter.status || p.status === filter.status) &&
+        (filter.featured === undefined || p.featured === filter.featured)
+    );
   }
 
   async listDueForScheduledPublish(now: Date): Promise<readonly Product[]> {
@@ -255,6 +259,8 @@ export function buildProduct(overrides: Partial<ProductProps> & { id: string }):
     sizeChartId: null,
     status: "draft",
     scheduledPublishAt: null,
+    featured: false,
+    publishedAt: null,
     metaTitleBn: null,
     metaTitleEn: null,
     metaDescriptionBn: null,

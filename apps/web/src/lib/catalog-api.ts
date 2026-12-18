@@ -65,6 +65,10 @@ export interface ProductSummary {
   readonly sizeChartId: string | null;
   readonly status: "draft" | "published" | "scheduled";
   readonly scheduledPublishAt: string | null;
+  /** specs/merchandising.md #1: admin-curated bestseller flag — the "Bestseller" badge. */
+  readonly featured: boolean;
+  /** specs/merchandising.md #3: set once on first publish — the "New" badge window. */
+  readonly publishedAt: string | null;
   readonly metaTitleBn: string | null;
   readonly metaTitleEn: string | null;
   readonly metaDescriptionBn: string | null;
@@ -115,6 +119,8 @@ export interface ProductListFilters {
   readonly maxPricePoisha?: number;
   readonly sort?: "newest" | "price_asc" | "price_desc";
   readonly inStockOnly?: boolean;
+  /** specs/merchandising.md #1: the home page's "Best sellers" rail. */
+  readonly featured?: boolean;
 }
 
 export async function fetchCategories(): Promise<readonly Category[]> {
@@ -131,6 +137,7 @@ export async function fetchProducts(filters: ProductListFilters = {}): Promise<r
   if (filters.maxPricePoisha !== undefined) params.set("maxPricePoisha", String(filters.maxPricePoisha));
   if (filters.sort) params.set("sort", filters.sort);
   if (filters.inStockOnly) params.set("inStockOnly", "true");
+  if (filters.featured) params.set("featured", "true");
 
   const qs = params.toString();
   return apiFetch<readonly ProductListing[]>(`/catalog/products${qs ? `?${qs}` : ""}`);

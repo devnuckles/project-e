@@ -21,6 +21,7 @@ export interface CreateProductInput {
   readonly qcDate?: Date | null;
   readonly qcStitchingNotes?: string | null;
   readonly sizeChartId?: string | null;
+  readonly featured?: boolean;
   readonly metaTitleBn?: string | null;
   readonly metaTitleEn?: string | null;
   readonly metaDescriptionBn?: string | null;
@@ -57,6 +58,8 @@ export class CreateProduct {
       sizeChartId: input.sizeChartId ?? null,
       status: "draft",
       scheduledPublishAt: null,
+      featured: input.featured ?? false,
+      publishedAt: null,
       metaTitleBn: input.metaTitleBn ?? null,
       metaTitleEn: input.metaTitleEn ?? null,
       metaDescriptionBn: input.metaDescriptionBn ?? null,

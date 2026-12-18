@@ -27,6 +27,7 @@ export class CreateProductDto {
   @ApiPropertyOptional() @IsOptional() @IsDateString() qcDate?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() qcStitchingNotes?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() sizeChartId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() featured?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() metaTitleBn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() metaTitleEn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() metaDescriptionBn?: string;
@@ -49,6 +50,7 @@ export class UpdateProductDto {
   @ApiPropertyOptional() @IsOptional() @IsDateString() qcDate?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() qcStitchingNotes?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() sizeChartId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() featured?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() metaTitleBn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() metaTitleEn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() metaDescriptionBn?: string;

@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { ApiError } from "@/lib/api-client";
 import { friendlyErrorMessage } from "@/lib/error-messages";
 import { fetchProductBySlug, type ProductDetail } from "@/lib/catalog-api";
-import { productTitle } from "@/lib/product-helpers";
+import { computeProductBadges, isRealPhotoUrl, productTitle } from "@/lib/product-helpers";
 import { ProductGallery } from "@/components/product-gallery";
+import { ProductBadges } from "@/components/product-badges";
 import { VariantSelector } from "@/components/variant-selector";
 import { SizeChartDetails } from "@/components/size-chart-details";
 
@@ -36,6 +37,12 @@ async function loadProduct(slug: string): Promise<LoadResult> {
   }
 }
 
+/**
+ * specs/seo.md #1, #3, #4: meta title/description already exist end-to-end
+ * in Catalog (specs/catalog.md) — this adds the canonical tag and Open
+ * Graph/Twitter Card so a shared product link shows a real preview card on
+ * Facebook/Messenger/WhatsApp, this market's core channels.
+ */
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   try {
@@ -46,7 +53,27 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const title = detail.product.metaTitleEn ?? productTitle(detail.product);
     const description =
       detail.product.metaDescriptionEn ?? detail.product.descriptionEn ?? detail.product.descriptionBn ?? undefined;
-    return { title, description };
+    const canonicalPath = `/products/${slug}`;
+    const realPhoto = detail.images.find((i) => !i.isVideo && isRealPhotoUrl(i.url));
+
+    return {
+      title,
+      description,
+      alternates: { canonical: canonicalPath },
+      openGraph: {
+        type: "website",
+        title,
+        description,
+        url: canonicalPath,
+        images: realPhoto ? [{ url: realPhoto.url, alt: realPhoto.altTextEn ?? realPhoto.altTextBn ?? title }] : undefined,
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: realPhoto ? [realPhoto.url] : undefined,
+      },
+    };
   } catch {
     // Best-effort: the page body's own loading/error/not-found states cover
     // the user-visible failure; metadata just falls back to the root
@@ -81,6 +108,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const { product, variants, images, sizeChart } = detail;
   const title = productTitle(product);
+  const badges = computeProductBadges(product, variants);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -102,7 +130,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <div className="grid gap-8 md:grid-cols-2">
-        <ProductGallery images={images} alt={title} />
+        <div className="relative">
+          <ProductBadges badges={badges} />
+          <ProductGallery images={images} alt={title} />
+        </div>
 
         <div className="flex flex-col gap-4">
           <div>

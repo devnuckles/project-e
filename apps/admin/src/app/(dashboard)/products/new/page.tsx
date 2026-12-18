@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ApiError, createAdminProduct, listCategories, type Category } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
 import { productFormSchema, type ProductFormInput } from "@/lib/validation";
-import { ErrorBanner, Field, Panel, PrimaryButton, SelectField, TextArea } from "../../_components/ui";
+import { CheckboxField, ErrorBanner, Field, Panel, PrimaryButton, SelectField, TextArea } from "../../_components/ui";
 
 const EMPTY: Record<keyof ProductFormInput, string> = {
   slug: "",
@@ -24,6 +24,11 @@ const EMPTY: Record<keyof ProductFormInput, string> = {
   careNotesEn: "",
   qcDate: "",
   qcStitchingNotes: "",
+  featured: "",
+  metaTitleBn: "",
+  metaTitleEn: "",
+  metaDescriptionBn: "",
+  metaDescriptionEn: "",
 };
 
 export default function NewProductPage() {
@@ -80,6 +85,11 @@ export default function NewProductPage() {
         careNotesEn: data.careNotesEn || undefined,
         qcDate: data.qcDate || undefined,
         qcStitchingNotes: data.qcStitchingNotes || undefined,
+        featured: data.featured === "true",
+        metaTitleBn: data.metaTitleBn || undefined,
+        metaTitleEn: data.metaTitleEn || undefined,
+        metaDescriptionBn: data.metaDescriptionBn || undefined,
+        metaDescriptionEn: data.metaDescriptionEn || undefined,
       });
       router.push(`/products/${created.id}`);
     } catch (error) {
@@ -228,6 +238,56 @@ export default function NewProductPage() {
               onChange={(e) => update("qcStitchingNotes", e.target.value)}
               disabled={submitting}
             />
+
+            <CheckboxField
+              label="Bestseller"
+              hint="specs/merchandising.md #1 — set this only when real sales back it up, never a guess."
+              checked={form.featured === "true"}
+              onChange={(e) => update("featured", e.target.checked ? "true" : "")}
+              disabled={submitting}
+            />
+
+            <div className="border-t border-midnight/10 pt-4">
+              <h3 className="mb-3 font-heading text-sm uppercase tracking-wide text-midnight/70">
+                Search &amp; social preview
+              </h3>
+              <div className="flex flex-col gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label="Meta title (English)"
+                    name="metaTitleEn"
+                    value={form.metaTitleEn}
+                    onChange={(e) => update("metaTitleEn", e.target.value)}
+                    hint="Falls back to the product title when blank."
+                    disabled={submitting}
+                  />
+                  <Field
+                    label="Meta title (Bangla)"
+                    name="metaTitleBn"
+                    value={form.metaTitleBn}
+                    onChange={(e) => update("metaTitleBn", e.target.value)}
+                    disabled={submitting}
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextArea
+                    label="Meta description (English)"
+                    name="metaDescriptionEn"
+                    value={form.metaDescriptionEn}
+                    onChange={(e) => update("metaDescriptionEn", e.target.value)}
+                    hint="Falls back to the product description when blank."
+                    disabled={submitting}
+                  />
+                  <TextArea
+                    label="Meta description (Bangla)"
+                    name="metaDescriptionBn"
+                    value={form.metaDescriptionBn}
+                    onChange={(e) => update("metaDescriptionBn", e.target.value)}
+                    disabled={submitting}
+                  />
+                </div>
+              </div>
+            </div>
 
             <div className="flex flex-wrap gap-3">
               <PrimaryButton type="submit" pending={submitting}>

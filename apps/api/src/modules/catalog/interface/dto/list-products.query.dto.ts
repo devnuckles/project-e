@@ -19,4 +19,7 @@ export class ListProductsQueryDto {
   sort?: "newest" | "price_asc" | "price_desc";
 
   @ApiPropertyOptional() @IsOptional() @Type(() => Boolean) @IsBoolean() inStockOnly?: boolean;
+
+  /** specs/merchandising.md #1: the "Best sellers" home rail. */
+  @ApiPropertyOptional() @IsOptional() @Type(() => Boolean) @IsBoolean() featured?: boolean;
 }

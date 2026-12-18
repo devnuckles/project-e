@@ -64,4 +64,22 @@ describe("PublishProduct", () => {
     expect(auditLog.entries).toHaveLength(1);
     expect(auditLog.entries[0]?.action).toBe("catalog.product_published");
   });
+
+  it("sets published_at once on first publish and never resets it on a later re-publish (specs/merchandising.md #3)", async () => {
+    const { products, variants, images, publish } = setup();
+    products.seed(buildProduct({ id: "p1" }));
+    variants.seed(buildVariant({ id: "v1", productId: "p1" }));
+    images.seed(buildImage({ id: "i1", productId: "p1" }));
+
+    await publish.execute({ productId: "p1", actorId: "staff-1" });
+    const firstPublishedAt = (await products.findById("p1"))?.toProps().publishedAt;
+    expect(firstPublishedAt).not.toBeNull();
+
+    // Unpublish (e.g. to fix a typo) and publish again — publishedAt must not move.
+    const afterUnpublish = (await products.findById("p1"))!.withUnpublished();
+    await products.save(afterUnpublish);
+    await publish.execute({ productId: "p1", actorId: "staff-1" });
+
+    expect((await products.findById("p1"))?.toProps().publishedAt).toEqual(firstPublishedAt);
+  });
 });

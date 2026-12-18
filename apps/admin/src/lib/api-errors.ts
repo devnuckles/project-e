@@ -88,6 +88,9 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   reports: {
     VALIDATION: "Check the date range — 'from' must be on or before 'to'.",
   },
+  banners: {
+    NOT_FOUND: "That banner couldn't be found — it may have been removed already.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {
