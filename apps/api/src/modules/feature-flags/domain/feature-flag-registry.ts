@@ -25,4 +25,18 @@ export const FEATURE_FLAG_REGISTRY: readonly FeatureFlagDefinition[] = [
       "Allow customers to sign in with a phone number + OTP code (specs/auth.md #15). Turning this off disables both the request-code and verify-code endpoints; staff login is unaffected.",
     defaultEnabled: true,
   },
+  {
+    key: "courier.pathao_enabled",
+    label: "Pathao courier bookings",
+    description:
+      "Owner kill-switch for Pathao (specs/courier-booking.md). Turning this off rejects any new booking that would use Pathao (an explicit override or a district default) with FEATURE_DISABLED, without touching courier_district_defaults or a redeploy.",
+    defaultEnabled: true,
+  },
+  {
+    key: "courier.steadfast_enabled",
+    label: "Steadfast courier bookings",
+    description:
+      "Owner kill-switch for Steadfast (specs/courier-booking.md). Turning this off rejects any new booking that would use Steadfast (an explicit override or a district default) with FEATURE_DISABLED, without touching courier_district_defaults or a redeploy.",
+    defaultEnabled: true,
+  },
 ];

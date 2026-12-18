@@ -16,6 +16,7 @@ import {
 import { copyForApiError } from "@/lib/api-errors";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
 import { DangerButton, ErrorBanner, InfoBanner, LoadingState, PageHeading, PrimaryButton, TextArea } from "../../_components/ui";
+import { CourierSection } from "../_components/courier-section";
 import { OrderStatusBadge } from "../_components/status-badge";
 
 const SOURCE_LABEL: Record<AdminOrderDetail["source"], string> = {
@@ -312,6 +313,8 @@ export default function OrderDetailPage() {
           {order.aiDraft ? " · AI-drafted" : ""}
         </p>
       </section>
+
+      {accessToken ? <CourierSection orderId={order.id} orderStatus={order.status} accessToken={accessToken} /> : null}
 
       <ConfirmDialog
         open={cancelOpen}

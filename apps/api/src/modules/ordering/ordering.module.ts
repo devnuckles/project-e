@@ -9,6 +9,7 @@ import { PG_POOL } from "../shared/infrastructure/pg-pool.provider";
 import { CancelOrder } from "./application/cancel-order";
 import { ConfirmOrder } from "./application/confirm-order";
 import { ConfirmationTimeoutWorker } from "./application/confirmation-timeout-worker";
+import { DispatchOrder } from "./application/dispatch-order";
 import { GetCheckoutQuote } from "./application/get-checkout-quote";
 import { GetOrderForAdmin } from "./application/get-order-for-admin";
 import { GetOrderForTracking } from "./application/get-order-for-tracking";
@@ -90,6 +91,12 @@ const orderRepositoryProvider: Provider = {
  * `OrdersAdminController`/`ListOrdersForAdmin`/`GetOrderForAdmin` below,
  * the same pattern `InventoryModule` established for
  * `ReserveStock`/`ReleaseStock`/etc.
+ *
+ * `DispatchOrder` and `GetOrderForAdmin` are exported too, for
+ * specs/courier-booking.md's Courier module: a successful courier booking
+ * is the dispatch event (`DispatchOrder`'s own docblock), and `BookCourier`
+ * needs `GetOrderForAdmin` to read status/total/advance-paid/address before
+ * booking.
  */
 @Module({
   imports: [InventoryModule, CatalogModule, IdentityModule, FeatureFlagsModule],
@@ -104,6 +111,7 @@ const orderRepositoryProvider: Provider = {
     PlaceOrder,
     ConfirmOrder,
     CancelOrder,
+    DispatchOrder,
     ConfirmationTimeoutWorker,
     GetCheckoutQuote,
     GetOrderForTracking,
@@ -112,6 +120,6 @@ const orderRepositoryProvider: Provider = {
     ListOrdersForAdmin,
     GetOrderForAdmin,
   ],
-  exports: [PlaceOrder, ConfirmOrder, CancelOrder, ConfirmationTimeoutWorker],
+  exports: [PlaceOrder, ConfirmOrder, CancelOrder, DispatchOrder, ConfirmationTimeoutWorker, GetOrderForAdmin],
 })
 export class OrderingModule {}

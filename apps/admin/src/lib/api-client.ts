@@ -485,3 +485,114 @@ export function listFeatureFlags(accessToken: string): Promise<FeatureFlag[]> {
 export function setFeatureFlag(accessToken: string, key: string, enabled: boolean): Promise<void> {
   return put<void>(`/admin/feature-flags/${encodeURIComponent(key)}`, { enabled }, authHeader(accessToken));
 }
+
+// --- Courier booking (specs/courier-booking.md) — Owner/Manager/Packer can
+// book, bulk-book and download labels; Order desk can additionally trigger
+// a refresh (view-only otherwise). ordering.types.ts-style redeclare: these
+// unions are backend-only, so they're repeated client-side here too.
+export const COURIERS = ["pathao", "steadfast"] as const;
+export type Courier = (typeof COURIERS)[number];
+
+export type CourierBooking = {
+  id: string;
+  orderId: string;
+  courier: Courier;
+  consignmentId: string | null;
+  trackingCode: string | null;
+  status: string;
+  statusCheckedAt: string | null;
+  codAmountPoisha: number;
+  bookedBy: string | null;
+  bookedAt: string | null;
+  lastError: string | null;
+  retryCount: number;
+  needsManualRetry: boolean;
+};
+
+export type BulkBookCourierResult = {
+  orderId: string;
+  success: boolean;
+  consignmentId?: string;
+  error?: string;
+};
+
+export type CourierDistrictDefault = {
+  district: string;
+  courier: Courier;
+  updatedAt: string;
+  updatedBy: string | null;
+};
+
+export function getCourierBooking(accessToken: string, orderId: string): Promise<CourierBooking | null> {
+  return get<CourierBooking | null>(`/admin/orders/${orderId}/courier`, authHeader(accessToken));
+}
+
+export function bookCourier(accessToken: string, orderId: string, courier?: Courier): Promise<CourierBooking> {
+  return post<CourierBooking>(`/admin/orders/${orderId}/courier/book`, courier ? { courier } : undefined, authHeader(accessToken));
+}
+
+export function bulkBookCourier(
+  accessToken: string,
+  orderIds: string[],
+  courier?: Courier
+): Promise<BulkBookCourierResult[]> {
+  return post<BulkBookCourierResult[]>(
+    "/admin/orders/bulk/courier/book",
+    { order_ids: orderIds, ...(courier ? { courier } : {}) },
+    authHeader(accessToken)
+  );
+}
+
+export function refreshCourierStatus(accessToken: string, orderId: string): Promise<CourierBooking> {
+  return post<CourierBooking>(`/admin/orders/${orderId}/courier/refresh`, undefined, authHeader(accessToken));
+}
+
+// Retries a booking stuck in queued_for_retry/needs_manual_retry in place — never books a second one.
+export function retryCourierBooking(accessToken: string, orderId: string): Promise<CourierBooking> {
+  return post<CourierBooking>(`/admin/orders/${orderId}/courier/retry`, undefined, authHeader(accessToken));
+}
+
+// Binary PDF response — doesn't go through the JSON `request()` wrapper above.
+export async function downloadCourierDocument(
+  accessToken: string,
+  orderId: string,
+  kind: "label" | "invoice"
+): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/admin/orders/${orderId}/courier/label?kind=${kind}`, {
+      method: "GET",
+      credentials: "include",
+      headers: authHeader(accessToken),
+    });
+  } catch {
+    throw new ApiError(0, "Network request failed");
+  }
+  if (!response.ok) {
+    const text = await response.text();
+    let body: ErrorBody = {};
+    try {
+      body = text ? (JSON.parse(text) as ErrorBody) : {};
+    } catch {
+      body = {};
+    }
+    throw new ApiError(response.status, body.message ?? "Request failed", body.code);
+  }
+  return response.blob();
+}
+
+export function listCourierDistrictDefaults(accessToken: string): Promise<CourierDistrictDefault[]> {
+  return get<CourierDistrictDefault[]>("/admin/settings/courier-district-defaults", authHeader(accessToken));
+}
+
+export function setCourierDistrictDefault(
+  accessToken: string,
+  district: string,
+  courier: Courier
+): Promise<CourierDistrictDefault> {
+  return put<CourierDistrictDefault>(
+    `/admin/settings/courier-district-defaults/${encodeURIComponent(district)}`,
+    { courier },
+    authHeader(accessToken)
+  );
+}

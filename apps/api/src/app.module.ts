@@ -11,6 +11,7 @@ import { InventoryModule } from "./modules/inventory/inventory.module";
 import { OrderingModule } from "./modules/ordering/ordering.module";
 import { ReleasesModule } from "./modules/releases/releases.module";
 import { FeatureFlagsModule } from "./modules/feature-flags/feature-flags.module";
+import { CourierModule } from "./modules/courier/courier.module";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { FeatureFlagsModule } from "./modules/feature-flags/feature-flags.module
     OrderingModule,
     ReleasesModule,
     FeatureFlagsModule,
+    CourierModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

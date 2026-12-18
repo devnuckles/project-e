@@ -6,15 +6,17 @@ import { formatTaka } from "@queens-export/shared";
 import { useAuth } from "@/lib/auth-context";
 import {
   ApiError,
+  bulkBookCourier,
   listAdminOrders,
   ORDER_SOURCES,
   ORDER_STATUSES,
   type AdminOrder,
+  type BulkBookCourierResult,
   type OrderSource,
   type OrderStatus,
 } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
-import { EmptyState, ErrorBanner, GhostButton, LoadingState } from "../_components/ui";
+import { EmptyState, ErrorBanner, GhostButton, InfoBanner, LoadingState, PrimaryButton } from "../_components/ui";
 import { OrderStatusBadge } from "./_components/status-badge";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
@@ -48,7 +50,41 @@ export default function OrdersListPage() {
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
   const [reloadToken, setReloadToken] = useState(0);
 
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkBooking, setBulkBooking] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [bulkResults, setBulkResults] = useState<BulkBookCourierResult[] | null>(null);
+
   const queueViewActive = statusFilter === "pending_confirmation" && sort === "oldest";
+
+  function toggleSelected(orderId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(orderId)) {
+        next.delete(orderId);
+      } else {
+        next.add(orderId);
+      }
+      return next;
+    });
+  }
+
+  async function handleBulkBookCourier() {
+    if (!accessToken || selectedIds.size === 0) return;
+    setBulkBooking(true);
+    setBulkError(null);
+    setBulkResults(null);
+    try {
+      const results = await bulkBookCourier(accessToken, [...selectedIds]);
+      setBulkResults(results);
+      setSelectedIds(new Set());
+      setReloadToken((t) => t + 1);
+    } catch (err) {
+      setBulkError(err instanceof ApiError ? copyForApiError(err, "courier") : "Something went wrong, try again.");
+    } finally {
+      setBulkBooking(false);
+    }
+  }
 
   function toggleQueueView() {
     if (queueViewActive) {
@@ -166,13 +202,54 @@ export default function OrdersListPage() {
         />
       ) : null}
 
+      {bulkResults ? (
+        <div className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
+          <p className="font-heading text-sm text-midnight">
+            Booked {bulkResults.filter((r) => r.success).length} of {bulkResults.length} orders.
+          </p>
+          <ul className="flex flex-col gap-1 text-sm">
+            {bulkResults.map((result) => (
+              <li key={result.orderId} className={result.success ? "text-midnight" : "text-deep-orchid"}>
+                {result.success
+                  ? `${result.orderId}: booked (${result.consignmentId ?? "consignment pending"})`
+                  : `${result.orderId}: ${result.error}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {selectedIds.size > 0 ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
+          <InfoBanner message={`${selectedIds.size} order${selectedIds.size === 1 ? "" : "s"} selected.`} />
+          {bulkError ? <ErrorBanner message={bulkError} /> : null}
+          <PrimaryButton type="button" pending={bulkBooking} onClick={handleBulkBookCourier}>
+            Book courier
+          </PrimaryButton>
+          <GhostButton type="button" onClick={() => setSelectedIds(new Set())} disabled={bulkBooking}>
+            Clear selection
+          </GhostButton>
+        </div>
+      ) : null}
+
       {!loading && !error && orders && orders.length > 0 ? (
         <ul className="divide-y divide-midnight/10 rounded-lg border border-midnight/10 bg-white">
           {orders.map((order) => (
-            <li key={order.id}>
+            <li key={order.id} className="flex items-center gap-1 pl-3">
+              {order.status === "packed" ? (
+                <input
+                  type="checkbox"
+                  aria-label={`Select ${order.orderNumber} for bulk courier booking`}
+                  checked={selectedIds.has(order.id)}
+                  onChange={() => toggleSelected(order.id)}
+                  className="h-5 w-5 shrink-0 accent-deep-orchid"
+                />
+              ) : (
+                <span className="inline-block h-5 w-5 shrink-0" aria-hidden="true" />
+              )}
               <Link
                 href={`/orders/${order.id}`}
-                className="flex min-h-[64px] flex-col gap-2 px-4 py-4 transition hover:bg-petal focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-deep-orchid sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-h-[64px] flex-1 flex-col gap-2 px-3 py-4 transition hover:bg-petal focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-deep-orchid sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

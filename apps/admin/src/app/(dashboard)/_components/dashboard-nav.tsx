@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/orders", label: "Orders" },
   { href: "/products", label: "Products" },
   { href: "/staff", label: "Staff" },
+  { href: "/settings/couriers", label: "Couriers" },
   { href: "/releases", label: "Release notes" },
   { href: "/feature-flags", label: "Feature flags" },
   { href: "/settings/password", label: "Change password" },

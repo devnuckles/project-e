@@ -40,6 +40,20 @@ export const envSchema = z.object({
   CHECKOUT_QUOTE_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
   ORDER_TRACKING_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(20),
   ORDER_TRACKING_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  // specs/courier-booking.md — see courier/application/courier-config.ts for
+  // the reasoning behind defaultItemWeightGrams (no real per-variant weight
+  // exists yet, documented judgment call).
+  COURIER_PICKUP_STORE_NAME: z.string().min(1).default("Queen's Export"),
+  COURIER_PICKUP_ADDRESS_LINE: z.string().min(1).default("Store address not yet configured in Settings"),
+  COURIER_PICKUP_PHONE: z.string().min(1).default("+8800000000000"),
+  COURIER_DEFAULT_ITEM_WEIGHT_GRAMS: z.coerce.number().int().positive().default(400),
+  COURIER_WEBHOOK_RATE_LIMIT_MAX_ATTEMPTS: z.coerce.number().int().positive().default(60),
+  COURIER_WEBHOOK_RATE_LIMIT_WINDOW_MINUTES: z.coerce.number().int().positive().default(1),
+  // #10: Steadfast's bearer token on the callback URL — Owner-only secret
+  // (Settings → Payments and couriers), never exposed to the client/logs.
+  // The placeholder default only matters in dev; it rejects every real
+  // webhook call until an Owner sets a real value in production.
+  STEADFAST_WEBHOOK_TOKEN: z.string().min(1).default("dev-steadfast-webhook-token-not-configured"),
 });
 
 export type Env = z.infer<typeof envSchema>;

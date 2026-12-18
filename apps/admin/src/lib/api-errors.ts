@@ -26,6 +26,13 @@ export const ERROR_COPY: Record<string, string> = {
   // intentionally absent here: the server's message for those already names
   // the specific reasons/matched term/count (see PASS_THROUGH_MESSAGE_CODES
   // below), which is more useful than a generic line would be.
+
+  // --- Courier booking (specs/courier-booking.md) ---
+  ALREADY_BOOKED: "This order already has an active courier booking.",
+  ORDER_NOT_PACKED: "This order isn't packed yet, so it can't be booked with a courier.",
+  UNKNOWN_DISTRICT_COURIER: "No default courier is set for this district — choose one explicitly.",
+  COURIER_GATEWAY_ERROR: "The courier didn't respond — it will be retried automatically, or you can retry it yourself.",
+  FEATURE_DISABLED: "That courier is currently turned off by an Owner.",
 };
 
 export const GENERIC_ERROR_MESSAGE = "Something went wrong, try again.";
@@ -53,6 +60,9 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   },
   featureFlags: {
     NOT_FOUND: "That flag isn't registered in code — ask an engineer to add it first.",
+  },
+  courier: {
+    NOT_FOUND: "No courier booking exists for this order yet.",
   },
 };
 
