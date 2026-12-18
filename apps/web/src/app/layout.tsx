@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { jost, cormorant, hindSiliguri, inter } from "./fonts";
 import { SessionProvider } from "@/context/session-context";
 import { CartProvider } from "@/context/cart-context";
+import { Analytics } from "@/components/analytics";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import "./globals.css";
@@ -42,6 +43,7 @@ export default function RootLayout({
       className={`${jost.variable} ${cormorant.variable} ${hindSiliguri.variable} ${inter.variable}`}
     >
       <body className="font-body">
+        <Analytics />
         <SessionProvider>
           <CartProvider>
             <div className="flex min-h-screen flex-col">
