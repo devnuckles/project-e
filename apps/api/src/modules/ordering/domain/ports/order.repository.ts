@@ -1,10 +1,24 @@
 import type { Order } from "../order.entity";
 import type { OrderItem } from "../order-item.entity";
-import type { OrderLineRequest, OrderStatus, PaymentStatus } from "../ordering.types";
+import type { OrderLineRequest, OrderSource, OrderStatus, PaymentStatus } from "../ordering.types";
 
 export interface OrderWithItems {
   readonly order: Order;
   readonly items: readonly OrderItem[];
+}
+
+/**
+ * specs/order-management.md #1/#2: GET /admin/orders filters. `search` is a
+ * case-insensitive substring match against order number, customer phone, or
+ * customer name (an exact/prefix order-number match is just a narrower
+ * substring match, so one ILIKE condition per column covers all three).
+ * `sort` defaults to `"newest"`, both by `created_at`.
+ */
+export interface OrderListFilter {
+  readonly status?: OrderStatus;
+  readonly source?: OrderSource;
+  readonly search?: string;
+  readonly sort?: "newest" | "oldest";
 }
 
 /** Patch applied alongside a status transition — only the fields a given transition legitimately needs to also set. */
@@ -49,6 +63,9 @@ export interface OrderRepository {
 
   /** specs/stock-reservation.md #7: orders still Pending confirmation older than the configured timeout. */
   findPendingOlderThan(cutoff: Date): Promise<readonly Order[]>;
+
+  /** specs/order-management.md #1/#2 — GET /admin/orders, with items (same shape the detail route needs). */
+  list(filter: OrderListFilter): Promise<readonly OrderWithItems[]>;
 
   /**
    * Only ever called through the transaction-scoped instance (see

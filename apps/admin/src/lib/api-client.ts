@@ -354,6 +354,110 @@ export function deactivateAdminVariant(accessToken: string, variantId: string): 
   return del<void>(`/admin/catalog/variants/${variantId}`, authHeader(accessToken));
 }
 
+// --- Orders (specs/order-management.md) — the staff-facing half of
+// specs/checkout.md. List/detail are open to any authenticated staff role
+// (Owner/Manager/Order desk/Packer/Support per the PRD permissions table;
+// Content editor is excluded server-side); confirm/cancel are additionally
+// role-gated to Owner/Manager/Order desk. Same precedent as Catalog: the UI
+// doesn't duplicate that table client-side — a 403 renders the generic
+// FORBIDDEN_MESSAGE via copyForApiError.
+//
+// ordering.types.ts (apps/api) is backend-only, so these literal unions are
+// redeclared client-side — same precedent as StaffRole/ProductStatus above.
+export const ORDER_STATUSES = [
+  "pending_confirmation",
+  "confirmed",
+  "packed",
+  "dispatched",
+  "delivered",
+  "cancelled",
+  "refused",
+  "exchange",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const ORDER_SOURCES = ["website", "messenger", "whatsapp", "instagram", "ai_agent", "staff"] as const;
+export type OrderSource = (typeof ORDER_SOURCES)[number];
+
+export const PAYMENT_METHODS = ["cod", "online", "advance_cod"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_STATUSES = ["unpaid", "advance_paid", "paid", "failed"] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const RISK_FLAGS = [
+  "duplicate_order",
+  "blocklisted_phone",
+  "incomplete_address",
+  "first_time_high_value_order_outside_dhaka",
+] as const;
+export type RiskFlag = (typeof RISK_FLAGS)[number];
+
+export type AdminOrderItem = {
+  sku: string;
+  size: string;
+  quantity: number;
+  unitPricePoisha: number;
+  lineTotalPoisha: number;
+};
+
+// GET /admin/orders and GET /admin/orders/:id return the same admin-facing
+// shape (apps/api's ordering-read-models.ts AdminOrderResponse).
+export type AdminOrder = {
+  id: string;
+  orderNumber: string;
+  status: OrderStatus;
+  source: OrderSource;
+  aiDraft: boolean;
+  customerName: string;
+  customerPhone: string;
+  addressLine: string;
+  district: string;
+  thana: string;
+  deliveryZone: string;
+  items: AdminOrderItem[];
+  subtotalPoisha: number;
+  deliveryChargePoisha: number;
+  totalPoisha: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  advancePaidPoisha: number;
+  riskFlags: RiskFlag[];
+  cancelledReason: string | null;
+  createdAt: string;
+};
+
+export type AdminOrderDetail = AdminOrder;
+
+export type AdminOrderListFilter = {
+  status?: OrderStatus;
+  source?: OrderSource;
+  search?: string;
+  sort?: "newest" | "oldest";
+};
+
+export function listAdminOrders(accessToken: string, filter: AdminOrderListFilter = {}): Promise<AdminOrder[]> {
+  const qs = toQueryString({
+    status: filter.status,
+    source: filter.source,
+    search: filter.search,
+    sort: filter.sort,
+  });
+  return get<AdminOrder[]>(`/admin/orders${qs}`, authHeader(accessToken));
+}
+
+export function getAdminOrder(accessToken: string, id: string): Promise<AdminOrderDetail> {
+  return get<AdminOrderDetail>(`/admin/orders/${id}`, authHeader(accessToken));
+}
+
+export function confirmAdminOrder(accessToken: string, id: string): Promise<{ confirmed: boolean }> {
+  return post<{ confirmed: boolean }>(`/admin/orders/${id}/confirm`, undefined, authHeader(accessToken));
+}
+
+export function cancelAdminOrder(accessToken: string, id: string, reason: string): Promise<{ cancelled: boolean }> {
+  return post<{ cancelled: boolean }>(`/admin/orders/${id}/cancel`, { reason }, authHeader(accessToken));
+}
+
 // --- Release notes — read-only, any authenticated staff role ---------------
 export type ReleaseSummary = { version: string; date: string | null; stage: string | null };
 export type ReleaseDetail = ReleaseSummary & { markdown: string };

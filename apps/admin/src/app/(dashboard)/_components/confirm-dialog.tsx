@@ -18,6 +18,8 @@ export function ConfirmDialog({
   error,
   onConfirm,
   onClose,
+  children,
+  confirmDisabled = false,
 }: {
   open: boolean;
   title: string;
@@ -28,6 +30,10 @@ export function ConfirmDialog({
   error?: string | null;
   onConfirm: () => void;
   onClose: () => void;
+  /** Optional extra content rendered between the description and the error banner — e.g. order-management's cancel-reason text field (specs/order-management.md #5). */
+  children?: ReactNode;
+  /** Disables Confirm without disabling the whole dialog — e.g. until a required field (the cancel reason) is filled in. */
+  confirmDisabled?: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -103,6 +109,7 @@ export function ConfirmDialog({
         <div id={descriptionId} className="mt-2 text-sm text-midnight/70">
           {description}
         </div>
+        {children ? <div className="mt-4">{children}</div> : null}
         {error ? (
           <div className="mt-3">
             <ErrorBanner message={error} />
@@ -112,7 +119,7 @@ export function ConfirmDialog({
           <GhostButton ref={cancelRef} type="button" onClick={onClose} disabled={pending}>
             {cancelLabel}
           </GhostButton>
-          <PrimaryButton type="button" pending={pending} onClick={onConfirm}>
+          <PrimaryButton type="button" pending={pending} disabled={confirmDisabled} onClick={onConfirm}>
             {confirmLabel}
           </PrimaryButton>
         </div>

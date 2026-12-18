@@ -2,6 +2,7 @@ import type { AuditLogEntry, AuditLogRepository } from "../../../shared/domain/a
 import { Order, type OrderProps } from "../../domain/order.entity";
 import { OrderItem, type OrderItemProps } from "../../domain/order-item.entity";
 import type {
+  OrderListFilter,
   OrderPaymentPatch,
   OrderRepository,
   OrderStatusPatch,
@@ -85,6 +86,35 @@ export class FakeOrderRepository implements OrderRepository {
     return [...this.byId.values()]
       .filter((s) => s.props.status === "pending_confirmation" && s.props.createdAt < cutoff)
       .map((s) => new Order(s.props));
+  }
+
+  /** Faithfully reproduces the real search/sort semantics (specs/order-management.md's test cases depend on it). */
+  async list(filter: OrderListFilter): Promise<readonly OrderWithItems[]> {
+    let results = [...this.byId.values()];
+
+    if (filter.status) {
+      results = results.filter((s) => s.props.status === filter.status);
+    }
+    if (filter.source) {
+      results = results.filter((s) => s.props.source === filter.source);
+    }
+    if (filter.search) {
+      const needle = filter.search.toLowerCase();
+      results = results.filter(
+        (s) =>
+          s.props.orderNumber.toLowerCase().includes(needle) ||
+          s.props.customerPhone.toLowerCase().includes(needle) ||
+          s.props.customerName.toLowerCase().includes(needle)
+      );
+    }
+
+    results = [...results].sort((a, b) =>
+      filter.sort === "oldest"
+        ? a.props.createdAt.getTime() - b.props.createdAt.getTime()
+        : b.props.createdAt.getTime() - a.props.createdAt.getTime()
+    );
+
+    return results.map(toOrderWithItems);
   }
 
   /** Faithfully reproduces the real unique constraint on idempotency_key — see order.repository.ts's docblock. */

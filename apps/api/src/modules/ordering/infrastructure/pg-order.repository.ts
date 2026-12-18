@@ -2,6 +2,7 @@ import type { Pool, PoolClient, QueryResultRow } from "pg";
 import { Order, type OrderProps } from "../domain/order.entity";
 import { OrderItem, type OrderItemProps } from "../domain/order-item.entity";
 import type {
+  OrderListFilter,
   OrderPaymentPatch,
   OrderRepository,
   OrderStatusPatch,
@@ -142,6 +143,50 @@ export class PgOrderRepository implements OrderRepository {
    * through the transaction-scoped instance (OrderingUnitOfWork.run) — a
    * bare SAVEPOINT outside a transaction errors.
    */
+  /**
+   * specs/order-management.md #1/#2 (dynamic-WHERE-builder/parameterized-query
+   * pattern — mirrors PgProductRepository.list). Fetches matching orders
+   * first, then their items in one batched second query (`WHERE order_id =
+   * ANY($1)`) rather than one items query per order, same N+1 avoidance as
+   * every other list endpoint in this codebase.
+   */
+  async list(filter: OrderListFilter): Promise<readonly OrderWithItems[]> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (filter.status) {
+      params.push(filter.status);
+      conditions.push(`status = $${params.length}`);
+    }
+    if (filter.source) {
+      params.push(filter.source);
+      conditions.push(`source = $${params.length}`);
+    }
+    if (filter.search) {
+      params.push(`%${filter.search}%`);
+      const idx = params.length;
+      conditions.push(`(order_number ILIKE $${idx} OR customer_phone ILIKE $${idx} OR customer_name ILIKE $${idx})`);
+    }
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+    const orderBy = filter.sort === "oldest" ? "created_at ASC" : "created_at DESC";
+
+    const result = await this.db.query<OrderRow>(`SELECT * FROM orders ${where} ORDER BY ${orderBy}`, params);
+    const orders = result.rows.map((row) => new Order(toOrderProps(row)));
+    if (orders.length === 0) return [];
+
+    const itemsResult = await this.db.query<OrderItemRow>("SELECT * FROM order_items WHERE order_id = ANY($1)", [
+      orders.map((o) => o.id),
+    ]);
+    const itemsByOrderId = new Map<string, OrderItem[]>();
+    for (const row of itemsResult.rows) {
+      const list = itemsByOrderId.get(row.order_id) ?? [];
+      list.push(new OrderItem(toOrderItemProps(row)));
+      itemsByOrderId.set(row.order_id, list);
+    }
+    return orders.map((order) => ({ order, items: itemsByOrderId.get(order.id) ?? [] }));
+  }
+
   async insert(order: Order, items: readonly OrderItem[]): Promise<"inserted" | "idempotency_conflict"> {
     const props = order.toProps();
     await this.db.query("SAVEPOINT orders_insert");

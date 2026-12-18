@@ -73,3 +73,24 @@ export function toOrderResponse(withItems: OrderWithItems): OrderResponse {
     createdAt: order.createdAt.toISOString(),
   };
 }
+
+/**
+ * specs/order-management.md "Data and API": the admin-facing shape for
+ * `GET /admin/orders` and `GET /admin/orders/:id` — everything `OrderResponse`
+ * has (the customer-facing tracking shape, left unmodified) plus `id` (so the
+ * detail/confirm/cancel routes have something to address) and
+ * `cancelledReason` (shown on the detail screen when present) — the two
+ * fields `OrderResponse` deliberately omits for the customer-facing endpoint.
+ */
+export interface AdminOrderResponse extends OrderResponse {
+  readonly id: string;
+  readonly cancelledReason: string | null;
+}
+
+export function toAdminOrderResponse(withItems: OrderWithItems): AdminOrderResponse {
+  return {
+    ...toOrderResponse(withItems),
+    id: withItems.order.id,
+    cancelledReason: withItems.order.toProps().cancelledReason,
+  };
+}

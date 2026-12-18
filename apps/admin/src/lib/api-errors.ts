@@ -47,6 +47,10 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   releases: {
     NOT_FOUND: "That release note couldn't be found.",
   },
+  orders: {
+    NOT_FOUND: "That order couldn't be found.",
+    VALIDATION: "Enter a reason before cancelling.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {

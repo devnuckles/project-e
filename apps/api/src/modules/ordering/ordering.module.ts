@@ -8,8 +8,10 @@ import { CancelOrder } from "./application/cancel-order";
 import { ConfirmOrder } from "./application/confirm-order";
 import { ConfirmationTimeoutWorker } from "./application/confirmation-timeout-worker";
 import { GetCheckoutQuote } from "./application/get-checkout-quote";
+import { GetOrderForAdmin } from "./application/get-order-for-admin";
 import { GetOrderForTracking } from "./application/get-order-for-tracking";
 import { InitPaymentSession } from "./application/init-payment-session";
+import { ListOrdersForAdmin } from "./application/list-orders-for-admin";
 import type { OrderingConfig } from "./application/ordering-config";
 import { PlaceOrder } from "./application/place-order";
 import { ProcessPaymentWebhook } from "./application/process-payment-webhook";
@@ -19,6 +21,7 @@ import { PgOrderRepository } from "./infrastructure/pg-order.repository";
 import { PgOrderingUnitOfWork } from "./infrastructure/pg-ordering-unit-of-work";
 import { UnverifiedPaymentGateway } from "./infrastructure/unverified-payment-gateway";
 import { CheckoutController } from "./interface/checkout.controller";
+import { OrdersAdminController } from "./interface/orders-admin.controller";
 import { OrdersController } from "./interface/orders.controller";
 import { PaymentsController } from "./interface/payments.controller";
 import { ORDERING_TOKENS } from "./ordering.tokens";
@@ -78,15 +81,17 @@ const orderRepositoryProvider: Provider = {
  * same pattern Identity used for `LoggingSmsGateway` and Catalog for
  * `LoggingMediaStorage`.
  *
- * `PlaceOrder`/`ConfirmOrder`/`CancelOrder`/`ConfirmationTimeoutWorker` are
- * exported so a future admin "order management" module (not built here —
- * see this task's scope boundary) can import `OrderingModule` and call
- * them in-process, exactly the pattern `InventoryModule` already
- * established for `ReserveStock`/`ReleaseStock`/etc.
+ * `PlaceOrder`/`ConfirmOrder`/`CancelOrder`/`ConfirmationTimeoutWorker` stay
+ * exported too, in case a future bounded context (e.g. the AI sales agent)
+ * needs to call them in-process — the admin order-management surface
+ * (specs/order-management.md) already lives in this same module, via
+ * `OrdersAdminController`/`ListOrdersForAdmin`/`GetOrderForAdmin` below,
+ * the same pattern `InventoryModule` established for
+ * `ReserveStock`/`ReleaseStock`/etc.
  */
 @Module({
   imports: [InventoryModule, CatalogModule],
-  controllers: [CheckoutController, OrdersController, PaymentsController],
+  controllers: [CheckoutController, OrdersController, PaymentsController, OrdersAdminController],
   providers: [
     orderingConfigProvider,
     orderRepositoryProvider,
@@ -102,6 +107,8 @@ const orderRepositoryProvider: Provider = {
     GetOrderForTracking,
     InitPaymentSession,
     ProcessPaymentWebhook,
+    ListOrdersForAdmin,
+    GetOrderForAdmin,
   ],
   exports: [PlaceOrder, ConfirmOrder, CancelOrder, ConfirmationTimeoutWorker],
 })
