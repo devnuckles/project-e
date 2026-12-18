@@ -51,6 +51,9 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
     NOT_FOUND: "That order couldn't be found.",
     VALIDATION: "Enter a reason before cancelling.",
   },
+  featureFlags: {
+    NOT_FOUND: "That flag isn't registered in code — ask an engineer to add it first.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {

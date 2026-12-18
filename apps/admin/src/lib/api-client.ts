@@ -90,6 +90,14 @@ function patch<T>(path: string, body?: unknown, extraHeaders?: Record<string, st
   });
 }
 
+function put<T>(path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> {
+  return request<T>(path, {
+    method: "PUT",
+    headers: extraHeaders,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
 function del<T>(path: string, extraHeaders?: Record<string, string>): Promise<T> {
   return request<T>(path, { method: "DELETE", headers: extraHeaders });
 }
@@ -288,20 +296,8 @@ export function listCategories(): Promise<Category[]> {
   return get<Category[]>("/catalog/categories");
 }
 
-/**
- * NOTE — this endpoint is specced (specs/catalog.md "Admin API": `GET
- * /admin/catalog/products`) but, as of this pass, apps/api's
- * CatalogAdminController does not actually implement it: the controller only
- * exposes `GET /admin/catalog/products/:id` (see
- * apps/api/src/modules/catalog/interface/catalog-admin.controller.ts). The
- * repository layer already supports listing every status
- * (ProductRepository#list / ProductListFilter in
- * domain/ports/product.repository.ts), so this is a small wiring gap, not a
- * design gap — but until a GET list route + use case is added server-side,
- * this call will 404 and the product list screen will show its error state.
- * Query shape here mirrors ProductListFilter so it should need no changes
- * once the route ships.
- */
+// specs/catalog.md "Admin API": GET /admin/catalog/products — query shape
+// mirrors ProductListFilter (domain/ports/product.repository.ts).
 export function listAdminProducts(
   accessToken: string,
   filter: { status?: ProductStatus; categoryId?: string } = {}
@@ -468,4 +464,24 @@ export function listReleases(accessToken: string): Promise<ReleaseSummary[]> {
 
 export function getRelease(accessToken: string, version: string): Promise<ReleaseDetail> {
   return get<ReleaseDetail>(`/admin/releases/${encodeURIComponent(version)}`, authHeader(accessToken));
+}
+
+// --- Feature flags (specs/feature-flags.md) — Owner-only, no exceptions.
+// GET itself is the access gate: a 403 means "not an Owner", same pattern as
+// staff/_components/owner-gate.tsx.
+export type FeatureFlag = {
+  key: string;
+  label: string;
+  description: string;
+  enabled: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+export function listFeatureFlags(accessToken: string): Promise<FeatureFlag[]> {
+  return get<FeatureFlag[]>("/admin/feature-flags", authHeader(accessToken));
+}
+
+export function setFeatureFlag(accessToken: string, key: string, enabled: boolean): Promise<void> {
+  return put<void>(`/admin/feature-flags/${encodeURIComponent(key)}`, { enabled }, authHeader(accessToken));
 }

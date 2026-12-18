@@ -16,6 +16,7 @@ const LINKS = [
   { href: "/products", label: "Products" },
   { href: "/staff", label: "Staff" },
   { href: "/releases", label: "Release notes" },
+  { href: "/feature-flags", label: "Feature flags" },
   { href: "/settings/password", label: "Change password" },
 ] as const;
 
