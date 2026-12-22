@@ -5,6 +5,8 @@ import type { StaffRole } from "../../domain/identity.types";
 import type { StaffAccountRepository } from "../../domain/ports/staff-account.repository";
 import { RefreshToken } from "../../domain/refresh-token.entity";
 import type { RefreshTokenRepository } from "../../domain/ports/refresh-token.repository";
+import { CaptchaChallenge } from "../../domain/captcha-challenge.entity";
+import type { CaptchaChallengeRepository } from "../../domain/ports/captcha-challenge.repository";
 import { CustomerOtpCode } from "../../domain/customer-otp-code.entity";
 import type { OtpCodeRepository } from "../../domain/ports/otp-code.repository";
 import type { PasswordHasher } from "../../domain/ports/password-hasher";
@@ -158,6 +160,24 @@ export class FakeOtpCodeRepository implements OtpCodeRepository {
         this.byId.set(props.id, new CustomerOtpCode({ ...props, consumedAt: now }));
       }
     }
+  }
+}
+
+export class FakeCaptchaChallengeRepository implements CaptchaChallengeRepository {
+  private readonly byId = new Map<string, CaptchaChallenge>();
+
+  async create(challenge: CaptchaChallenge): Promise<void> {
+    this.byId.set(challenge.id, challenge);
+  }
+
+  async findById(id: string): Promise<CaptchaChallenge | null> {
+    return this.byId.get(id) ?? null;
+  }
+
+  async markConsumed(id: string, now: Date): Promise<void> {
+    const existing = this.byId.get(id);
+    if (!existing) return;
+    this.byId.set(id, new CaptchaChallenge({ ...existing.toProps(), consumedAt: now }));
   }
 }
 
@@ -316,5 +336,7 @@ export function fakeIdentityConfig(): import("../identity-config").IdentityConfi
       perIp: RATE_LIMIT_EFFECTIVELY_UNLIMITED,
     },
     otpVerifyRateLimit: RATE_LIMIT_EFFECTIVELY_UNLIMITED,
+    captchaTtlMinutes: 5,
+    captchaRateLimit: { perIp: RATE_LIMIT_EFFECTIVELY_UNLIMITED },
   };
 }

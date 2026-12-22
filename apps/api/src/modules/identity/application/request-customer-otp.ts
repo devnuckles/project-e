@@ -10,10 +10,13 @@ import type { OtpCodeRepository } from "../domain/ports/otp-code.repository";
 import type { SecretHasher } from "../domain/ports/secret-hasher";
 import type { SmsGateway } from "../domain/ports/sms-gateway";
 import { CustomerOtpCode } from "../domain/customer-otp-code.entity";
+import { CaptchaGate } from "./captcha-gate";
 import type { IdentityConfig } from "./identity-config";
 
 export interface RequestCustomerOtpInput {
   readonly phone: string;
+  readonly captchaChallengeId?: string | null;
+  readonly captchaAnswer?: string | null;
   readonly ip: string;
   readonly now: Date;
 }
@@ -33,13 +36,20 @@ export class RequestCustomerOtp {
     @Inject(RATE_LIMITER) private readonly rateLimiter: RateLimiter,
     @Inject(IDENTITY_TOKENS.SmsGateway) private readonly smsGateway: SmsGateway,
     @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig,
-    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader
+    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader,
+    private readonly captchaGate: CaptchaGate
   ) {}
 
   async execute(input: RequestCustomerOtpInput): Promise<void> {
     if (!(await this.featureFlags.isEnabled("auth.customer_otp_login"))) {
       throw new FeatureDisabledDomainError("Sign-in by phone code is currently turned off.");
     }
+
+    await this.captchaGate.verify({
+      challengeId: input.captchaChallengeId,
+      answer: input.captchaAnswer,
+      now: input.now,
+    });
 
     const phoneAllowed = await this.rateLimiter.consume(
       `otp:phone:${input.phone}`,

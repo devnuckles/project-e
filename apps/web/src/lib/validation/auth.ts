@@ -14,3 +14,8 @@ export const otpCodeSchema = z
   .string()
   .trim()
   .regex(/^\d{6}$/, "Enter the 6-digit code we texted you.");
+
+export const captchaAnswerSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}$/, "Enter the 4 digits shown above.");

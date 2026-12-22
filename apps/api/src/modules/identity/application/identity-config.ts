@@ -20,4 +20,8 @@ export interface IdentityConfig {
     readonly perIp: RateLimitPolicy;
   };
   readonly otpVerifyRateLimit: RateLimitPolicy;
+  readonly captchaTtlMinutes: number;
+  readonly captchaRateLimit: {
+    readonly perIp: RateLimitPolicy;
+  };
 }

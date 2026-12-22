@@ -1,24 +1,38 @@
 import { describe, expect, it } from "bun:test";
 import { StaffLoginPasswordStep } from "./staff-login-password-step";
+import { CaptchaGate } from "./captcha-gate";
+import { CaptchaChallenge } from "../domain/captcha-challenge.entity";
 import { IssueSession } from "./issue-session";
-import { AccountLockedError, InvalidCredentialsError } from "../domain/identity.errors";
+import { AccountLockedError, InvalidCaptchaError, InvalidCredentialsError } from "../domain/identity.errors";
 import {
   FakeAuditLogRepository,
+  FakeCaptchaChallengeRepository,
+  FakeFeatureFlagReader,
   FakeRateLimiter,
   FakePasswordHasher,
   FakeRefreshTokenRepository,
+  FakeSecretHasher,
   FakeStaffAccountRepository,
   FakeTokenService,
   buildStaffAccount,
   fakeIdentityConfig,
 } from "./testing/fakes";
 
-function setup() {
+// Every test here runs with the captcha flag off (the registry default) unless
+// a test says otherwise — captcha behaviour itself is covered by captcha-gate.test.ts.
+function setup(opts: { captchaEnabled?: boolean } = {}) {
   const staffAccounts = new FakeStaffAccountRepository();
   const tokens = new FakeTokenService();
   const issueSession = new IssueSession(new FakeRefreshTokenRepository(), tokens);
   const auditLog = new FakeAuditLogRepository();
   const rateLimiter = new FakeRateLimiter();
+  const captchaChallenges = new FakeCaptchaChallengeRepository();
+  const secretHasher = new FakeSecretHasher();
+  const captchaGate = new CaptchaGate(
+    captchaChallenges,
+    secretHasher,
+    new FakeFeatureFlagReader({ "auth.login_captcha": opts.captchaEnabled ?? false })
+  );
   const step = new StaffLoginPasswordStep(
     staffAccounts,
     new FakePasswordHasher(),
@@ -26,9 +40,10 @@ function setup() {
     tokens,
     auditLog,
     issueSession,
+    captchaGate,
     fakeIdentityConfig()
   );
-  return { staffAccounts, step, auditLog, rateLimiter };
+  return { staffAccounts, step, auditLog, rateLimiter, captchaChallenges, secretHasher };
 }
 
 const now = new Date("2026-01-01T00:00:00Z");
@@ -123,5 +138,43 @@ describe("StaffLoginPasswordStep", () => {
         now,
       })
     ).rejects.toThrow(AccountLockedError);
+  });
+
+  it("rejects login with a missing captcha answer when auth.login_captcha is on", async () => {
+    const { staffAccounts, step } = setup({ captchaEnabled: true });
+    staffAccounts.seed(buildStaffAccount({ id: "staff-1", role: "order_desk" }));
+    await expect(
+      step.execute({
+        identifier: "staff-1@queensexport.example",
+        password: "correct-password",
+        ip: "1.1.1.1",
+        userAgent: null,
+        now,
+      })
+    ).rejects.toThrow(InvalidCaptchaError);
+  });
+
+  it("logs in with a valid captcha answer when auth.login_captcha is on", async () => {
+    const { staffAccounts, step, captchaChallenges, secretHasher } = setup({ captchaEnabled: true });
+    staffAccounts.seed(buildStaffAccount({ id: "packer-1", role: "packer", totpEnabled: false }));
+    await captchaChallenges.create(
+      new CaptchaChallenge({
+        id: "c1",
+        codeHash: secretHasher.hash("1234"),
+        expiresAt: new Date(now.getTime() + 60_000),
+        consumedAt: null,
+      })
+    );
+
+    const result = await step.execute({
+      identifier: "packer-1@queensexport.example",
+      password: "correct-password",
+      captchaChallengeId: "c1",
+      captchaAnswer: "1234",
+      ip: "1.1.1.1",
+      userAgent: null,
+      now,
+    });
+    expect(result.status).toBe("session_issued");
   });
 });

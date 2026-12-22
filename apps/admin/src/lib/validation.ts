@@ -9,6 +9,11 @@ export const credentialsSchema = z.object({
 });
 export type CredentialsInput = z.infer<typeof credentialsSchema>;
 
+export const captchaAnswerSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}$/, "Enter the 4 digits shown above.");
+
 // The login/totp endpoint accepts either a 6-digit TOTP code or a 10-char
 // single-use backup code in the same field (see the API contract).
 const SIX_DIGIT_CODE = /^\d{6}$/;

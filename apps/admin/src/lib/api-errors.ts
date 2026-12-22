@@ -6,6 +6,7 @@ export const ERROR_COPY: Record<string, string> = {
   INVALID_CREDENTIALS: "That email/phone or password isn't right.",
   ACCOUNT_LOCKED: "Too many attempts — try again in a few minutes.",
   INVALID_TOTP_CODE: "That code didn't work — check your authenticator app and try again.",
+  INVALID_CAPTCHA: "That captcha answer wasn't right — try the new one below.",
   // Treated like a wrong code in the UI per the spec, but the copy nudges
   // the user to restart since the pending-login reference itself is dead.
   INVALID_PENDING_LOGIN: "Your login session expired — please start again.",

@@ -115,14 +115,34 @@ function toQueryString(params: Record<string, string | undefined>): string {
   return qs ? `?${qs}` : "";
 }
 
+// --- Login captcha (specs/auth.md, Owner-toggleable via auth.login_captcha) ---
+// `enabled: false` means the flag is off: don't render anything, and don't
+// send captchaChallengeId/captchaAnswer on the next request either — the API
+// accepts it without them in that case.
+export type CaptchaChallenge =
+  | { enabled: false }
+  | { enabled: true; challengeId: string; digits: string };
+
+export function fetchCaptchaChallenge(): Promise<CaptchaChallenge> {
+  return post<CaptchaChallenge>("/auth/captcha/challenge");
+}
+
 // --- Step 1: password check --------------------------------------------
 export type StaffLoginResult =
   | { status: "session_issued"; accessToken: string }
   | { status: "requires_totp_code"; pendingLoginToken: string }
   | { status: "requires_totp_setup"; pendingLoginToken: string };
 
-export function staffLogin(identifier: string, password: string): Promise<StaffLoginResult> {
-  return post<StaffLoginResult>("/auth/staff/login", { identifier, password });
+export function staffLogin(
+  identifier: string,
+  password: string,
+  captcha?: { challengeId: string; answer: string }
+): Promise<StaffLoginResult> {
+  return post<StaffLoginResult>("/auth/staff/login", {
+    identifier,
+    password,
+    ...(captcha ? { captchaChallengeId: captcha.challengeId, captchaAnswer: captcha.answer } : {}),
+  });
 }
 
 // --- Step 2: TOTP (or backup code) check --------------------------------

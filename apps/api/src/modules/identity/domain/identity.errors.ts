@@ -69,3 +69,10 @@ export class InvalidOtpCodeError extends DomainError {
     super("Invalid or expired code.");
   }
 }
+
+export class InvalidCaptchaError extends DomainError {
+  readonly code = "INVALID_CAPTCHA";
+  constructor() {
+    super("Incorrect captcha answer. Try again.");
+  }
+}

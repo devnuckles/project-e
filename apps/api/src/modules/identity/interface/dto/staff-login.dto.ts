@@ -1,5 +1,5 @@
-import { ApiProperty } from "@nestjs/swagger";
-import { IsString, MinLength } from "class-validator";
+import { ApiPropertyOptional, ApiProperty } from "@nestjs/swagger";
+import { IsOptional, IsString, Length, MinLength } from "class-validator";
 
 export class StaffLoginDto {
   @ApiProperty({ description: "Staff email or phone number", example: "owner@queensexport.com" })
@@ -11,6 +11,17 @@ export class StaffLoginDto {
   @IsString()
   @MinLength(8)
   password!: string;
+
+  @ApiPropertyOptional({ description: "Returned by POST /auth/captcha/challenge — only needed when that flag is on" })
+  @IsOptional()
+  @IsString()
+  captchaChallengeId?: string;
+
+  @ApiPropertyOptional({ description: "4-digit answer to the captcha challenge" })
+  @IsOptional()
+  @IsString()
+  @Length(4, 4)
+  captchaAnswer?: string;
 }
 
 export class StaffLoginTotpDto {

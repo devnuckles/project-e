@@ -8,12 +8,15 @@ import { AccountLockedError, InvalidCredentialsError } from "../domain/identity.
 import type { PasswordHasher } from "../domain/ports/password-hasher";
 import type { StaffAccountRepository } from "../domain/ports/staff-account.repository";
 import type { TokenService } from "../domain/ports/token.service";
+import { CaptchaGate } from "./captcha-gate";
 import type { IdentityConfig } from "./identity-config";
 import { IssueSession } from "./issue-session";
 
 export interface StaffLoginPasswordStepInput {
   readonly identifier: string;
   readonly password: string;
+  readonly captchaChallengeId?: string | null;
+  readonly captchaAnswer?: string | null;
   readonly ip: string;
   readonly userAgent: string | null;
   readonly now: Date;
@@ -43,10 +46,17 @@ export class StaffLoginPasswordStep {
     @Inject(IDENTITY_TOKENS.TokenService) private readonly tokens: TokenService,
     @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository,
     private readonly issueSession: IssueSession,
+    private readonly captchaGate: CaptchaGate,
     @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig
   ) {}
 
   async execute(input: StaffLoginPasswordStepInput): Promise<StaffLoginPasswordStepResult> {
+    await this.captchaGate.verify({
+      challengeId: input.captchaChallengeId,
+      answer: input.captchaAnswer,
+      now: input.now,
+    });
+
     const ipAllowed = await this.rateLimiter.consume(
       `login:ip:${input.ip}`,
       this.config.loginRateLimit.perIp,

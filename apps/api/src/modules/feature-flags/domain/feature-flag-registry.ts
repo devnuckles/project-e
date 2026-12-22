@@ -26,6 +26,13 @@ export const FEATURE_FLAG_REGISTRY: readonly FeatureFlagDefinition[] = [
     defaultEnabled: true,
   },
   {
+    key: "auth.login_captcha",
+    label: "Login captcha",
+    description:
+      "Show a 4-digit number captcha before staff login and customer OTP requests (specs/auth.md). Turning this off hides the captcha step from both frontends and the API accepts the request without one, exactly as before this flag existed.",
+    defaultEnabled: false,
+  },
+  {
     key: "courier.pathao_enabled",
     label: "Pathao courier bookings",
     description:

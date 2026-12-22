@@ -55,6 +55,70 @@ export function GhostButton({
   );
 }
 
+/**
+ * Rendered only when POST /auth/captcha/challenge comes back `enabled: true`
+ * (the `auth.login_captcha` flag) — a plain 4-digit code re-typed by the
+ * signed-out staff member, not a distorted image captcha (same no-native-
+ * image-library reasoning as the API's MediaStorage comment). It's bot
+ * friction on top of the existing login rate limits, not a replacement.
+ */
+export function CaptchaField({
+  digits,
+  answer,
+  onAnswerChange,
+  onRefresh,
+  disabled,
+  error,
+}: {
+  digits: string;
+  answer: string;
+  onAnswerChange: (value: string) => void;
+  onRefresh: () => void;
+  disabled?: boolean;
+  error?: string;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-left">
+      <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">Enter the 4 digits shown</span>
+      <div className="flex items-center gap-3">
+        <div
+          aria-hidden
+          className="select-none rounded-lg border border-midnight/15 bg-petal px-4 py-2 font-mono text-xl font-bold tracking-[0.4em] text-midnight"
+          style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(30,11,54,0.06) 0 2px, transparent 2px 8px)" }}
+        >
+          {digits}
+        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={disabled}
+          className="min-h-[44px] px-2 text-sm text-deep-orchid underline-offset-2 hover:underline disabled:opacity-50"
+        >
+          New code
+        </button>
+      </div>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={4}
+        autoComplete="off"
+        placeholder="0000"
+        value={answer}
+        onChange={(event) => onAnswerChange(event.target.value.replace(/[^0-9]/g, ""))}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base tracking-[0.3em] text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
+      />
+      {error ? (
+        <span className="text-xs text-deep-orchid" role="alert">
+          {error}
+        </span>
+      ) : null}
+    </label>
+  );
+}
+
 export function ErrorBanner({ message }: { message: string }) {
   return (
     <p

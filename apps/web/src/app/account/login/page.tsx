@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/context/session-context";
+import { CaptchaField } from "@/components/captcha-field";
 import { apiFetch } from "@/lib/api-client";
+import { fetchCaptchaChallenge, type CaptchaChallenge } from "@/lib/auth-api";
 import { friendlyErrorMessage } from "@/lib/error-messages";
-import { phoneSchema, otpCodeSchema } from "@/lib/validation/auth";
+import { phoneSchema, otpCodeSchema, captchaAnswerSchema } from "@/lib/validation/auth";
 
 type Step = "phone" | "code";
 
@@ -24,6 +26,24 @@ export default function CustomerLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const codeInputRef = useRef<HTMLInputElement>(null);
+
+  // null = not loaded yet; { enabled: false } hides the field entirely and
+  // the request proceeds without captcha fields (auth.login_captcha off).
+  const [captcha, setCaptcha] = useState<CaptchaChallenge | null>(null);
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaFieldError, setCaptchaFieldError] = useState<string | null>(null);
+
+  const loadCaptcha = useCallback(() => {
+    setCaptchaAnswer("");
+    setCaptchaFieldError(null);
+    void fetchCaptchaChallenge()
+      .then(setCaptcha)
+      .catch(() => setCaptcha({ enabled: false }));
+  }, []);
+
+  useEffect(() => {
+    loadCaptcha();
+  }, [loadCaptcha]);
 
   // Already signed in (e.g. silent refresh resolved) — nothing to do here.
   useEffect(() => {
@@ -47,22 +67,33 @@ export default function CustomerLoginPage() {
     }
   }, [step]);
 
-  const requestOtp = useCallback(async (targetPhone: string) => {
-    setFormError(null);
-    setSubmitting(true);
-    try {
-      await apiFetch("/auth/customer/otp/request", {
-        method: "POST",
-        body: { phone: targetPhone },
-      });
-      setStep("code");
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-    } catch (error) {
-      setFormError(friendlyErrorMessage(error));
-    } finally {
-      setSubmitting(false);
-    }
-  }, []);
+  const requestOtp = useCallback(
+    async (targetPhone: string) => {
+      setFormError(null);
+      setSubmitting(true);
+      try {
+        await apiFetch("/auth/customer/otp/request", {
+          method: "POST",
+          body: {
+            phone: targetPhone,
+            ...(captcha?.enabled
+              ? { captchaChallengeId: captcha.challengeId, captchaAnswer }
+              : {}),
+          },
+        });
+        setStep("code");
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+      } catch (error) {
+        setFormError(friendlyErrorMessage(error));
+      } finally {
+        setSubmitting(false);
+        // Single-use: fetch a fresh one for the next attempt (resend, or a
+        // retry after a wrong/expired answer).
+        if (captcha?.enabled) loadCaptcha();
+      }
+    },
+    [captcha, captchaAnswer, loadCaptcha]
+  );
 
   const handlePhoneSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -73,10 +104,20 @@ export default function CustomerLoginPage() {
         return;
       }
       setPhoneFieldError(null);
+
+      if (captcha?.enabled) {
+        const captchaResult = captchaAnswerSchema.safeParse(captchaAnswer);
+        if (!captchaResult.success) {
+          setCaptchaFieldError(captchaResult.error.issues[0]?.message ?? "Enter the 4 digits shown above.");
+          return;
+        }
+        setCaptchaFieldError(null);
+      }
+
       setPhone(result.data);
       void requestOtp(result.data);
     },
-    [phone, requestOtp]
+    [phone, captcha, captchaAnswer, requestOtp]
   );
 
   const handleCodeSubmit = useCallback(
@@ -111,8 +152,16 @@ export default function CustomerLoginPage() {
 
   const handleResend = useCallback(() => {
     if (cooldown > 0 || submitting) return;
+    if (captcha?.enabled) {
+      const captchaResult = captchaAnswerSchema.safeParse(captchaAnswer);
+      if (!captchaResult.success) {
+        setCaptchaFieldError(captchaResult.error.issues[0]?.message ?? "Enter the 4 digits shown above.");
+        return;
+      }
+      setCaptchaFieldError(null);
+    }
     void requestOtp(phone);
-  }, [cooldown, submitting, phone, requestOtp]);
+  }, [cooldown, submitting, phone, captcha, captchaAnswer, requestOtp]);
 
   const handleChangeNumber = useCallback(() => {
     setStep("phone");
@@ -140,6 +189,17 @@ export default function CustomerLoginPage() {
         >
           {formError}
         </p>
+      ) : null}
+
+      {captcha?.enabled ? (
+        <CaptchaField
+          digits={captcha.digits}
+          answer={captchaAnswer}
+          onAnswerChange={setCaptchaAnswer}
+          onRefresh={loadCaptcha}
+          disabled={submitting}
+          error={captchaFieldError}
+        />
       ) : null}
 
       {step === "phone" ? (

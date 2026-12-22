@@ -15,6 +15,7 @@ import { ChangeOwnPassword } from "../application/change-own-password";
 import { CompleteTotpSetup } from "../application/complete-totp-setup";
 import { ConfirmTotpEnrollment } from "../application/confirm-totp-enrollment";
 import { EnrollTotp } from "../application/enroll-totp";
+import { IssueCaptchaChallenge } from "../application/issue-captcha-challenge";
 import { Logout } from "../application/logout";
 import { RefreshSession } from "../application/refresh-session";
 import { RequestCustomerOtp } from "../application/request-customer-otp";
@@ -22,6 +23,7 @@ import { StaffLoginPasswordStep } from "../application/staff-login-password-step
 import { StaffLoginTotpStep } from "../application/staff-login-totp-step";
 import { StartTotpSetup } from "../application/start-totp-setup";
 import { VerifyCustomerOtp } from "../application/verify-customer-otp";
+import { CaptchaChallengeResponseDto } from "./dto/captcha-challenge.dto";
 import { RequestCustomerOtpDto, VerifyCustomerOtpDto } from "./dto/customer-otp.dto";
 import { ChangePasswordDto } from "./dto/change-password.dto";
 import { StaffLoginDto, StaffLoginTotpDto } from "./dto/staff-login.dto";
@@ -47,8 +49,18 @@ export class IdentityController {
     private readonly verifyCustomerOtp: VerifyCustomerOtp,
     private readonly refreshSession: RefreshSession,
     private readonly logout: Logout,
-    private readonly changeOwnPassword: ChangeOwnPassword
+    private readonly changeOwnPassword: ChangeOwnPassword,
+    private readonly issueCaptchaChallenge: IssueCaptchaChallenge
   ) {}
+
+  @Post("captcha/challenge")
+  @ApiOperation({
+    summary:
+      "Fetch (or learn there's no need for) a login captcha. { enabled: false } when auth.login_captcha is off — neither frontend renders anything in that case.",
+  })
+  async captchaChallenge(@Req() req: Request): Promise<CaptchaChallengeResponseDto> {
+    return this.issueCaptchaChallenge.execute({ ip: clientIp(req), now: new Date() });
+  }
 
   @Post("staff/login")
   @ApiOperation({ summary: "Step 1: password check" })
@@ -60,6 +72,8 @@ export class IdentityController {
     const result = await this.staffLoginPasswordStep.execute({
       identifier: dto.identifier,
       password: dto.password,
+      captchaChallengeId: dto.captchaChallengeId,
+      captchaAnswer: dto.captchaAnswer,
       ip: clientIp(req),
       userAgent: req.headers["user-agent"] ?? null,
       now: new Date(),
@@ -145,7 +159,13 @@ export class IdentityController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: "Send a 6-digit OTP via SMS" })
   async requestOtp(@Body() dto: RequestCustomerOtpDto, @Req() req: Request): Promise<void> {
-    await this.requestCustomerOtp.execute({ phone: dto.phone, ip: clientIp(req), now: new Date() });
+    await this.requestCustomerOtp.execute({
+      phone: dto.phone,
+      captchaChallengeId: dto.captchaChallengeId,
+      captchaAnswer: dto.captchaAnswer,
+      ip: clientIp(req),
+      now: new Date(),
+    });
   }
 
   @Post("customer/otp/verify")

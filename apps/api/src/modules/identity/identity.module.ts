@@ -2,6 +2,7 @@ import { forwardRef, Module, type Provider } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
+import { CaptchaGate } from "./application/captcha-gate";
 import { ChangeOwnPassword } from "./application/change-own-password";
 import { ChangeStaffRole } from "./application/change-staff-role";
 import { CompleteTotpSetup } from "./application/complete-totp-setup";
@@ -11,6 +12,7 @@ import { DeactivateStaffAccount } from "./application/deactivate-staff-account";
 import { EnrollTotp } from "./application/enroll-totp";
 import { ForceTotpReset } from "./application/force-totp-reset";
 import type { IdentityConfig } from "./application/identity-config";
+import { IssueCaptchaChallenge } from "./application/issue-captcha-challenge";
 import { IssueSession } from "./application/issue-session";
 import { ListStaffAccounts } from "./application/list-staff-accounts";
 import { Logout } from "./application/logout";
@@ -26,6 +28,7 @@ import { HmacSecretHasher } from "./infrastructure/hmac-secret-hasher";
 import { LoggingSmsGateway } from "./infrastructure/logging-sms-gateway";
 import { NestJwtTokenService } from "./infrastructure/nest-jwt-token.service";
 import { OtplibTotpService } from "./infrastructure/otplib-totp.service";
+import { PgCaptchaChallengeRepository } from "./infrastructure/pg-captcha-challenge.repository";
 import { PgOtpCodeRepository } from "./infrastructure/pg-otp-code.repository";
 import { PgRefreshTokenRepository } from "./infrastructure/pg-refresh-token.repository";
 import { PgStaffAccountRepository } from "./infrastructure/pg-staff-account.repository";
@@ -70,6 +73,13 @@ const identityConfigProvider: Provider = {
       max: Number(config.get("OTP_RATE_LIMIT_MAX_ATTEMPTS", "5")),
       windowSeconds: Number(config.get("OTP_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
     },
+    captchaTtlMinutes: Number(config.get("CAPTCHA_TTL_MINUTES", "5")),
+    captchaRateLimit: {
+      perIp: {
+        max: Number(config.get("CAPTCHA_RATE_LIMIT_MAX_ATTEMPTS", "20")),
+        windowSeconds: Number(config.get("CAPTCHA_RATE_LIMIT_WINDOW_MINUTES", "15")) * 60,
+      },
+    },
   }),
 };
 
@@ -91,12 +101,15 @@ const identityConfigProvider: Provider = {
     { provide: IDENTITY_TOKENS.StaffAccountRepository, useClass: PgStaffAccountRepository },
     { provide: IDENTITY_TOKENS.RefreshTokenRepository, useClass: PgRefreshTokenRepository },
     { provide: IDENTITY_TOKENS.OtpCodeRepository, useClass: PgOtpCodeRepository },
+    { provide: IDENTITY_TOKENS.CaptchaChallengeRepository, useClass: PgCaptchaChallengeRepository },
     { provide: IDENTITY_TOKENS.PasswordHasher, useClass: BunPasswordHasher },
     { provide: IDENTITY_TOKENS.SecretHasher, useClass: HmacSecretHasher },
     { provide: IDENTITY_TOKENS.TotpService, useClass: OtplibTotpService },
     { provide: IDENTITY_TOKENS.TokenService, useClass: NestJwtTokenService },
     { provide: IDENTITY_TOKENS.SmsGateway, useClass: LoggingSmsGateway },
     IssueSession,
+    CaptchaGate,
+    IssueCaptchaChallenge,
     StaffLoginPasswordStep,
     StaffLoginTotpStep,
     EnrollTotp,
