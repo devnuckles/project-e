@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { NotFoundDomainError } from "../../shared/domain/domain-error";
+import { validateImageUpload } from "../../shared/domain/media-validation";
 import { CATALOG_TOKENS } from "../catalog.tokens";
 import { ProductImage } from "../domain/product-image.entity";
 import type { ProductRepository } from "../domain/ports/product.repository";
@@ -29,6 +30,10 @@ export class AddProductImage {
     if (!product) {
       throw new NotFoundDomainError("Product not found.");
     }
+
+    // isVideo has no admin UI yet (nothing sends it true today); until a video upload path
+    // exists, every upload here — image or not — is validated as a still image.
+    validateImageUpload(input.media);
 
     const existing = await this.images.listByProductId(input.productId);
     const stored = await this.mediaStorage.upload(input.media);

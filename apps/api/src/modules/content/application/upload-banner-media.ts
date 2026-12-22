@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { MediaStorage, StoredMedia, UploadedMedia } from "../../catalog/domain/ports/media-storage";
+import { validateImageUpload } from "../../shared/domain/media-validation";
 import { CONTENT_TOKENS } from "../content.tokens";
 
 /**
@@ -14,6 +15,7 @@ export class UploadBannerMedia {
   constructor(@Inject(CONTENT_TOKENS.MediaStorage) private readonly mediaStorage: MediaStorage) {}
 
   async execute(media: UploadedMedia): Promise<StoredMedia> {
+    validateImageUpload(media);
     return this.mediaStorage.upload(media);
   }
 }

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { AUDIT_LOG_REPOSITORY } from "../../shared/audit-log.tokens";
 import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
+import { validateImageUpload } from "../../shared/domain/media-validation";
 import type { MediaStorage, UploadedMedia } from "../../catalog/domain/ports/media-storage";
 import { DEFAULT_STORE_SETTINGS, type StoreSettingsProps } from "../domain/store-settings.entity";
 import type { StoreSettingsRepository } from "../domain/ports/store-settings.repository";
@@ -21,6 +22,8 @@ export class UploadStoreLogo {
   ) {}
 
   async execute(input: UploadStoreLogoInput): Promise<StoreSettingsProps> {
+    validateImageUpload(input.media);
+
     const before = (await this.repository.get()) ?? DEFAULT_STORE_SETTINGS;
     const stored = await this.mediaStorage.upload(input.media);
     const after = await this.repository.upsert({ logoUrl: stored.url }, input.actorId);

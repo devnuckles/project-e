@@ -18,6 +18,13 @@ All notable changes to Queen's Export. Format: Keep a Changelog. Versions: seman
 ### Fixed
 - `OrderingModule` never imported `IdentityModule`, so `OrdersAdminController`'s `JwtAuthGuard`/`RolesGuard` couldn't resolve their dependencies at boot — the whole API failed to start. This had shipped unnoticed since typecheck/lint/tests never instantiate the real Nest DI container; found by a one-off dry-boot check while wiring the feature flags above, and is fixed alongside that change.
 
+### Security
+- Every image upload (product images, banner media, store logo) is now restricted to jpg/jpeg/png/avif/gif/ico, verified against the file's actual bytes rather than the client-supplied mimeType, and capped at 5MB of decoded data (`apps/api/src/modules/shared/domain/media-validation.ts`). SVG is explicitly excluded, closing a stored-XSS vector.
+- `apps/api`'s JSON/urlencoded body limit is now an explicit 8MB (was the framework default of 100kb, which would have rejected a legitimate 5MB upload anyway); `helmet()` now sets HSTS and a per-route CSP (`default-src 'none'; frame-ancestors 'none'` everywhere except `/docs`, which needs Swagger UI's own policy).
+- `apps/admin` and `apps/web` both now send `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `Referrer-Policy`, `Permissions-Policy` and HSTS on every route.
+- Dependency audit (`bun audit`): applied the in-range fixes available; full findings and the one deferred item (a major zod 3→4 migration, needed across all three apps) are in `docs/security.md`.
+- 9 new tests (378 total).
+
 ## [0.1.0] - 2026-12-18
 ### Added
 - Project starter: PRD, skills, agents and standards.

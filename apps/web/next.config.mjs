@@ -29,6 +29,25 @@ const nextConfig = {
   // (not nested under apps/web/), which is what deploy/web.Dockerfile
   // expects.
   outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)),
+  // docs/security.md. Not a full script-src lockdown (Next.js inline
+  // bootstrap scripts would need a nonce/hash setup not in place yet) — just
+  // the headers that are safe to add without risking a regression nobody can
+  // browser-test from here.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=15552000; includeSubDomains; preload" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
