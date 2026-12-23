@@ -283,7 +283,17 @@ export type AdminVariant = {
 
 export type Category = { id: string; slug: string; nameBn: string; nameEn: string };
 
-export type ProductForAdmin = { product: AdminProduct; variants: AdminVariant[]; images: unknown[] };
+export type AdminProductImage = {
+  id: string;
+  productId: string;
+  url: string;
+  altTextBn: string | null;
+  altTextEn: string | null;
+  position: number;
+  isVideo: boolean;
+};
+
+export type ProductForAdmin = { product: AdminProduct; variants: AdminVariant[]; images: AdminProductImage[] };
 
 export type CreateProductInput = {
   slug: string;
@@ -377,6 +387,31 @@ export function updateAdminVariant(
 
 export function deactivateAdminVariant(accessToken: string, variantId: string): Promise<void> {
   return del<void>(`/admin/catalog/variants/${variantId}`, authHeader(accessToken));
+}
+
+// --- Product images (specs/catalog.md #6) --------------------------------
+export function addAdminProductImage(
+  accessToken: string,
+  productId: string,
+  input: { filename: string; mimeType: string; dataBase64: string; altTextBn?: string; altTextEn?: string }
+): Promise<AdminProductImage> {
+  return post<AdminProductImage>(`/admin/catalog/products/${productId}/images`, input, authHeader(accessToken));
+}
+
+export function reorderAdminProductImages(
+  accessToken: string,
+  productId: string,
+  orderedImageIds: string[]
+): Promise<void> {
+  return patch<void>(
+    `/admin/catalog/products/${productId}/images/order`,
+    { orderedImageIds },
+    authHeader(accessToken)
+  );
+}
+
+export function deleteAdminProductImage(accessToken: string, productId: string, imageId: string): Promise<void> {
+  return del<void>(`/admin/catalog/products/${productId}/images/${imageId}`, authHeader(accessToken));
 }
 
 // --- Orders (specs/order-management.md) — the staff-facing half of

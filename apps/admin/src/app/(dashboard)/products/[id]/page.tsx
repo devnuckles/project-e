@@ -12,6 +12,7 @@ import {
   unpublishAdminProduct,
   updateAdminProduct,
   type AdminProduct,
+  type AdminProductImage,
   type AdminVariant,
   type Category,
 } from "@/lib/api-client";
@@ -30,6 +31,7 @@ import {
 } from "../../_components/ui";
 import { StatusBadge } from "../_components/status-badge";
 import { AddVariantForm } from "../_components/add-variant-form";
+import { ProductImages } from "../_components/product-images";
 import { VariantRow } from "../_components/variant-row";
 
 function toFormState(product: AdminProduct): ProductFormInput {
@@ -64,6 +66,7 @@ export default function ProductDetailPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [product, setProduct] = useState<AdminProduct | null>(null);
   const [variants, setVariants] = useState<AdminVariant[]>([]);
+  const [images, setImages] = useState<AdminProductImage[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -86,6 +89,7 @@ export default function ProductDetailPage() {
       .then((result) => {
         setProduct(result.product);
         setVariants(result.variants);
+        setImages(result.images);
         setForm(toFormState(result.product));
       })
       .catch((error) => {
@@ -383,6 +387,8 @@ export default function ProductDetailPage() {
           </div>
         </form>
       </section>
+
+      <ProductImages accessToken={accessToken ?? ""} productId={productId} images={images} onChanged={load} />
 
       <section>
         <h2 className="mb-4 font-heading text-lg text-midnight">Variants</h2>
