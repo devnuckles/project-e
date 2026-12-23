@@ -13,6 +13,12 @@ export const metadata: Metadata = {
 
 const RAIL_SIZE = 12;
 
+// No dynamic API is used on this page (no cookies/headers/searchParams), so
+// Next prerenders it once at build time and serves that same static HTML
+// forever — new arrivals and best sellers would never change without a
+// redeploy. Revalidate in the background at most once a minute instead.
+export const revalidate = 60;
+
 /**
  * specs/merchandising.md #5: current drop/hero, six categories, trust strip,
  * new arrivals and best sellers — every Server Component, no client-side
