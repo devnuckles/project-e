@@ -12,7 +12,10 @@ WORKDIR /app
 # all present on disk to validate against.
 FROM base AS build
 COPY . .
-RUN bun install --frozen-lockfile
+# See deploy/web.Dockerfile for why --linker=hoisted is required: Bun's
+# default "isolated" linker only partially materializes some packages,
+# which also left node-pg-migrate's bin unreachable from WORKDIR apps/api.
+RUN bun install --frozen-lockfile --linker=hoisted
 WORKDIR /app/apps/api
 RUN bun run build
 

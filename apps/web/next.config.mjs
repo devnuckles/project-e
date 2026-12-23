@@ -22,13 +22,14 @@ const nextConfig = {
   },
   // Workspace package resolved as TypeScript source, not pre-built.
   transpilePackages: ["@queens-export/shared"],
-  // Pin file tracing to this app's own folder, not the Bun workspace root.
-  // transpilePackages already inlines @queens-export/shared's source into
-  // this app's bundle, so standalone output needs no files from outside
-  // apps/web — keeping the output flat at .next/standalone/server.js
-  // (not nested under apps/web/), which is what deploy/web.Dockerfile
-  // expects.
-  outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)),
+  // Point tracing at the Bun workspace root, not this app's own folder.
+  // Bun hoists shared deps (next, react, ...) to the workspace root
+  // node_modules — pinning the trace root to apps/web itself meant the
+  // tracer couldn't see above its own folder and silently dropped those
+  // hoisted packages from .next/standalone, crashing at runtime with
+  // "Cannot find module 'next'". deploy/web.Dockerfile preserves the
+  // resulting apps/web/ nesting (not flattened) to match.
+  outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   // docs/security.md. Not a full script-src lockdown (Next.js inline
   // bootstrap scripts would need a nonce/hash setup not in place yet) — just
   // the headers that are safe to add without risking a regression nobody can

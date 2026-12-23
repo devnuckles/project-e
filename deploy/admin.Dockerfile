@@ -10,7 +10,8 @@ WORKDIR /app
 # apps/admin, to run `bun install` against the one workspace lockfile.
 FROM base AS build
 COPY . .
-RUN bun install --frozen-lockfile
+# See deploy/web.Dockerfile for why --linker=hoisted is required here.
+RUN bun install --frozen-lockfile --linker=hoisted
 ARG NEXT_PUBLIC_ADMIN_URL
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_ADMIN_URL=$NEXT_PUBLIC_ADMIN_URL NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_TELEMETRY_DISABLED=1
@@ -19,12 +20,15 @@ RUN bun run build
 
 FROM base AS run
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+# See deploy/web.Dockerfile for why this runs under real Node, not bun, and
+# why the apps/admin/ nesting is preserved instead of flattened.
+RUN apk add --no-cache nodejs
 RUN addgroup -S app && adduser -S app -G app
-COPY --from=build --chown=app:app /app/apps/admin/public ./public
 COPY --from=build --chown=app:app /app/apps/admin/.next/standalone ./
-COPY --from=build --chown=app:app /app/apps/admin/.next/static ./.next/static
+COPY --from=build --chown=app:app /app/apps/admin/public ./apps/admin/public
+COPY --from=build --chown=app:app /app/apps/admin/.next/static ./apps/admin/.next/static
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1
-CMD ["bun", "server.js"]
+CMD ["node", "apps/admin/server.js"]

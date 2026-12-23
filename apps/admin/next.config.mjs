@@ -9,9 +9,9 @@ const nextConfig = {
   },
   // Workspace package resolved as TypeScript source, not pre-built.
   transpilePackages: ["@queens-export/shared"],
-  // Pin file tracing to this app's own folder — see apps/web/next.config.mjs
+  // Point tracing at the Bun workspace root — see apps/web/next.config.mjs
   // for why (same reasoning, same Bun workspace).
-  outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)),
+  outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),
   // docs/security.md: staff-only admin panel, never meant to be framed by anyone.
   async headers() {
     return [
