@@ -75,6 +75,17 @@ export class PgVariantStockRepository implements VariantStockRepository {
    * #9 — this path is not expected to ever trigger it.
    */
   async adjustOnHand(variantId: string, delta: number): Promise<VariantStock> {
+    // Catalog's CreateVariant never creates a matching variant_stock row —
+    // Inventory doesn't get told when a variant is created, by design (see
+    // inventory.module.ts: these are separate bounded contexts). Without
+    // this, the very first adjustment on a brand-new variant always failed
+    // with NotFoundDomainError. ON CONFLICT DO NOTHING makes this call
+    // self-initializing instead, while leaving the row's current value
+    // alone if it already exists.
+    await this.db.query("INSERT INTO variant_stock (variant_id) VALUES ($1) ON CONFLICT (variant_id) DO NOTHING", [
+      variantId,
+    ]);
+
     const current = await this.db.query<VariantStockRow>("SELECT * FROM variant_stock WHERE variant_id = $1 FOR UPDATE", [
       variantId,
     ]);
