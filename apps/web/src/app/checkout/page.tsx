@@ -31,9 +31,18 @@ import {
  * staff-only). `/checkout/quote` is still the real source of truth: an
  * unsupported district/thana comes back as a clear `UNSUPPORTED_DELIVERY_ZONE`
  * error rather than ever being accepted blind.
+ *
+ * Coupon code: applying one re-calls `/checkout/quote` with `couponCode` set,
+ * reusing the already-checked district/thana/cart. `couponRejectionReason`
+ * on the quote response is already a specific, customer-facing message
+ * (coupons.domain.coupon.errors.ts), so it's rendered as-is rather than run
+ * through error-messages.ts's code->copy map — that map is only for
+ * `ApiError.code` thrown from a failed request, not an accepted response's
+ * own rejection field.
  */
 
 type QuoteStatus = "idle" | "loading" | "error";
+type CouponStatus = "idle" | "loading" | "error";
 type SubmitStatus = "idle" | "loading" | "error";
 
 interface FieldErrors {
@@ -66,6 +75,10 @@ export default function CheckoutPage() {
   const [quoteSig, setQuoteSig] = useState<string | null>(null);
   const [quoteStatus, setQuoteStatus] = useState<QuoteStatus>("idle");
   const [quoteError, setQuoteError] = useState<string | null>(null);
+
+  const [couponCode, setCouponCode] = useState("");
+  const [couponStatus, setCouponStatus] = useState<CouponStatus>("idle");
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle");
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -117,6 +130,41 @@ export default function CheckoutPage() {
       })();
     },
     [district, thana, lines]
+  );
+
+  const handleApplyCoupon = useCallback(
+    (event: FormEvent) => {
+      event.preventDefault();
+      const trimmedCode = couponCode.trim();
+      const districtResult = districtSchema.safeParse(district);
+      const thanaResult = thanaSchema.safeParse(thana);
+      if (!trimmedCode || !quoteIsCurrent || !quote || !districtResult.success || !thanaResult.success) return;
+
+      const sigAtRequest = currentSig;
+      const phoneResult = phoneSchema.safeParse(customerPhone);
+      setCouponStatus("loading");
+      setCouponError(null);
+
+      (async () => {
+        try {
+          const result = await fetchCheckoutQuote({
+            district: districtResult.data,
+            thana: thanaResult.data,
+            lines,
+            couponCode: trimmedCode,
+            phone: phoneResult.success ? phoneResult.data : undefined,
+          });
+          setQuote(result);
+          setQuoteSig(sigAtRequest);
+          setCouponStatus(result.couponRejectionReason ? "error" : "idle");
+          setCouponError(result.couponRejectionReason);
+        } catch (error) {
+          setCouponStatus("error");
+          setCouponError(friendlyErrorMessage(error));
+        }
+      })();
+    },
+    [couponCode, quoteIsCurrent, quote, currentSig, district, thana, lines, customerPhone]
   );
 
   const canPlaceOrder =
@@ -178,6 +226,7 @@ export default function CheckoutPage() {
               paymentMethod: "cod",
               consentTermsAccepted: true,
               consentMarketingAccepted: consentMarketing,
+              couponCode: quote.coupon ? quote.coupon.code : undefined,
             },
             idempotencyKeyRef.current,
             accessToken
@@ -230,7 +279,9 @@ export default function CheckoutPage() {
         : "This area requires an advance online payment, which isn't available yet. Please try a different address or contact us on WhatsApp."
       : null;
 
-  const totalPoisha = quoteIsCurrent && quote ? quote.subtotalPoisha + quote.deliveryChargePoisha : subtotalPoisha;
+  const discountPoisha = quoteIsCurrent && quote?.coupon ? quote.coupon.discountPoisha : 0;
+  const totalPoisha =
+    quoteIsCurrent && quote ? quote.subtotalPoisha + quote.deliveryChargePoisha - discountPoisha : subtotalPoisha;
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
@@ -311,6 +362,7 @@ export default function CheckoutPage() {
                 setDistrict(value);
                 setQuote(null);
                 setQuoteSig(null);
+                setCouponError(null);
               }}
               placeholder="Dhaka"
               error={fieldErrors.district}
@@ -324,6 +376,7 @@ export default function CheckoutPage() {
                 setThana(value);
                 setQuote(null);
                 setQuoteSig(null);
+                setCouponError(null);
               }}
               placeholder="Dhanmondi"
               error={fieldErrors.thana}
@@ -366,6 +419,46 @@ export default function CheckoutPage() {
             </p>
           )}
         </fieldset>
+
+        {quoteIsCurrent && quote ? (
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-semibold text-midnight">Coupon code</legend>
+            <div className="flex gap-2">
+              <input
+                id="couponCode"
+                name="couponCode"
+                type="text"
+                autoComplete="off"
+                placeholder="SAVE10"
+                value={couponCode}
+                onChange={(event) => setCouponCode(event.target.value)}
+                disabled={couponStatus === "loading" || submitStatus === "loading"}
+                aria-invalid={couponError ? true : undefined}
+                aria-describedby={couponError ? "couponCode-error" : undefined}
+                className="min-h-[44px] flex-1 rounded-md border border-midnight/20 bg-white px-3 text-base text-midnight placeholder:text-midnight/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:opacity-60"
+              />
+              <button
+                type="button"
+                onClick={handleApplyCoupon}
+                disabled={couponStatus === "loading" || submitStatus === "loading" || !couponCode.trim()}
+                className="min-h-[44px] rounded-md border border-deep-orchid px-4 text-sm font-semibold text-deep-orchid transition hover:bg-petal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {couponStatus === "loading" ? "Applying…" : "Apply"}
+              </button>
+            </div>
+            {couponError ? (
+              <p id="couponCode-error" role="alert" className="text-sm text-deep-orchid">
+                {couponError}
+              </p>
+            ) : null}
+            {quote.coupon ? (
+              <p className="text-sm text-midnight/80">
+                Coupon <span className="font-semibold">{quote.coupon.code}</span> applied &mdash; you save{" "}
+                {formatTaka(quote.coupon.discountPoisha)}.
+              </p>
+            ) : null}
+          </fieldset>
+        ) : null}
 
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold text-midnight">Payment method</legend>
@@ -419,6 +512,12 @@ export default function CheckoutPage() {
             <dt className="text-midnight/60">Delivery charge</dt>
             <dd className="text-midnight">{quoteIsCurrent && quote ? formatTaka(quote.deliveryChargePoisha) : "Calculated above"}</dd>
           </div>
+          {discountPoisha > 0 ? (
+            <div className="flex justify-between">
+              <dt className="text-midnight/60">Discount{quote?.coupon ? ` (${quote.coupon.code})` : ""}</dt>
+              <dd className="text-midnight">-{formatTaka(discountPoisha)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between text-base font-semibold">
             <dt className="text-midnight">Total</dt>
             <dd className="text-midnight">{formatTaka(totalPoisha)}</dd>
@@ -522,6 +621,12 @@ function OrderConfirmation({ order }: { order: OrderResponse }) {
             <dt className="text-midnight/60">Delivery charge</dt>
             <dd className="text-midnight">{formatTaka(order.deliveryChargePoisha)}</dd>
           </div>
+          {order.discountPoisha > 0 ? (
+            <div className="flex justify-between">
+              <dt className="text-midnight/60">Discount{order.couponCode ? ` (${order.couponCode})` : ""}</dt>
+              <dd className="text-midnight">-{formatTaka(order.discountPoisha)}</dd>
+            </div>
+          ) : null}
           <div className="flex justify-between text-base font-semibold">
             <dt className="text-midnight">Total (cash on delivery)</dt>
             <dd className="text-midnight">{formatTaka(order.totalPoisha)}</dd>

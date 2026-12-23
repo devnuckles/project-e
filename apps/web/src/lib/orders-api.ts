@@ -62,6 +62,8 @@ export interface OrderResponse {
   readonly paymentMethod: PaymentMethod;
   readonly paymentStatus: PaymentStatus;
   readonly advancePaidPoisha: number;
+  readonly couponCode: string | null;
+  readonly discountPoisha: number;
   readonly riskFlags: readonly RiskFlag[];
   readonly createdAt: string;
 }
