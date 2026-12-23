@@ -25,6 +25,19 @@ DATABASE_URL=postgresql://qe_dev:dev_local_only_password@localhost:5433/queens_e
   `SEED-NAVY-WIDE-LEG-M` (size M), price 1500.00 BDT, published, 20 in stock.
 - **Delivery zone**: Dhaka / Dhanmondi, fixed charge 60.00 BDT, COD enabled.
 - **Coupon**: code `SEEDWELCOME10`, 10% off, no minimum order, unlimited use.
+- **Expanded catalog** (`EXPANDED_PRODUCTS` in `seed-local.ts`, no exact
+  value depended on by anything — purely so the storefront isn't empty when
+  browsed locally): 14 more published products, 2-3 per real
+  migration-seeded category (jeans, wide-leg and palazzo, baggy and cargo,
+  t-shirts, shirts, tops), each with bilingual (Bangla + English)
+  titles/descriptions and 2-4 size variants (S/M/L/XL). 5 products are
+  `featured` (bestseller badge on the home page); 6 products have a genuine
+  `compareAtPricePoisha` above the real price (sale badge). Stock is varied
+  per variant via `AdjustStock` — most variants have healthy stock, a few
+  are intentionally low or 0 (a realistic sold-out size).
+- **Banners**: two home-page banners ("New Arrivals Are Here" and "Up to
+  20% Off Selected Styles"), created through `UploadBannerMedia`/
+  `CreateBanner` so the hero section isn't empty.
 
 ## `.seed-output.json` shape
 

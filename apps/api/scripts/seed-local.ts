@@ -17,6 +17,7 @@ import { PublishProduct } from "../src/modules/catalog/application/publish-produ
 import { CATALOG_TOKENS } from "../src/modules/catalog/catalog.tokens";
 import type { ProductRepository } from "../src/modules/catalog/domain/ports/product.repository";
 import type { ProductVariantRepository } from "../src/modules/catalog/domain/ports/product-variant.repository";
+import type { ProductVariant } from "../src/modules/catalog/domain/product-variant.entity";
 import { AdjustStock } from "../src/modules/inventory/application/adjust-stock";
 import { GetVariantStock } from "../src/modules/inventory/application/get-variant-stock";
 import { UpsertDeliveryZone } from "../src/modules/ordering/application/upsert-delivery-zone";
@@ -25,6 +26,10 @@ import type { DeliveryZoneRepository } from "../src/modules/ordering/domain/port
 import { CreateCoupon } from "../src/modules/coupons/application/create-coupon";
 import { COUPONS_TOKENS } from "../src/modules/coupons/coupons.tokens";
 import type { CouponRepository } from "../src/modules/coupons/domain/ports/coupon.repository";
+import { CreateBanner } from "../src/modules/content/application/create-banner";
+import { UploadBannerMedia } from "../src/modules/content/application/upload-banner-media";
+import { CONTENT_TOKENS } from "../src/modules/content/content.tokens";
+import type { BannerRepository } from "../src/modules/content/domain/ports/banner.repository";
 
 /**
  * Seeds a known-good local dev dataset through the real application
@@ -57,6 +62,13 @@ import type { CouponRepository } from "../src/modules/coupons/domain/ports/coupo
  *                    price 1500.00 BDT (150000 poisha), 20 in stock.
  *   Delivery zone:   Dhaka / Dhanmondi, fixed charge 60.00 BDT, COD enabled.
  *   Coupon:          code "SEEDWELCOME10", 10% off, no minimum order.
+ *
+ * In addition to that fixed, E2E-depended-on set above, this script also
+ * seeds a broader catalog (EXPANDED_PRODUCTS below — a couple of products
+ * per real migration-seeded category, varied prices/stock, a few featured
+ * and a few with a compare-at price) plus two home-page banners, purely so
+ * the storefront doesn't look empty when browsed locally. None of that is
+ * depended on by exact value anywhere — it's additive and safe to reshape.
  * -----------------------------------------------------------------------
  */
 
@@ -71,6 +83,322 @@ const DELIVERY_THANA = "Dhanmondi";
 // Minimal valid PNG signature — passes the real magic-byte check in
 // src/modules/shared/domain/media-validation.ts without a real image file.
 const FAKE_PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+interface ExpandedVariantSeed {
+  readonly size: string;
+  readonly stock: number;
+}
+
+interface ExpandedProductSeed {
+  readonly slug: string;
+  readonly categorySlug: string;
+  readonly skuPrefix: string;
+  readonly colour: string;
+  readonly titleBn: string;
+  readonly titleEn: string;
+  readonly descriptionBn: string;
+  readonly descriptionEn: string;
+  readonly featured: boolean;
+  readonly pricePoisha: number;
+  readonly compareAtPricePoisha: number | null;
+  readonly variants: readonly ExpandedVariantSeed[];
+}
+
+/**
+ * A realistic-looking storefront catalog, local dev/demo only — 2-3 products
+ * per real migration-seeded category (apps/api/migrations/1765900000004_create-categories.js),
+ * 2-4 size variants each, a handful featured (bestseller badge) and a
+ * handful with a genuine compareAtPricePoisha (sale badge — specs/merchandising.md
+ * #1-#2). A few variants are intentionally 0/low stock (realistic sold-out
+ * sizes), most have healthy stock.
+ */
+const EXPANDED_PRODUCTS: readonly ExpandedProductSeed[] = [
+  // ---- jeans (one more already exists: seed-navy-wide-leg-jeans) ----
+  {
+    slug: "slim-fit-ankle-jeans",
+    categorySlug: "jeans",
+    skuPrefix: "SEED-SLIM-ANKLE",
+    colour: "Charcoal",
+    titleBn: "স্লিম-ফিট অ্যাংকেল জিন্স",
+    titleEn: "Slim-Fit Ankle Jeans",
+    descriptionBn: "আরামদায়ক স্ট্রেচ ডেনিমে তৈরি স্লিম-ফিট অ্যাংকেল-লেংথ জিন্স, দৈনন্দিন পরার জন্য উপযুক্ত।",
+    descriptionEn: "Slim-fit, ankle-length jeans in comfortable stretch denim — a clean, tapered everyday silhouette.",
+    featured: false,
+    pricePoisha: 135_000,
+    compareAtPricePoisha: 160_000,
+    variants: [
+      { size: "S", stock: 22 },
+      { size: "M", stock: 34 },
+      { size: "L", stock: 0 },
+    ],
+  },
+  {
+    slug: "high-waist-mom-jeans",
+    categorySlug: "jeans",
+    skuPrefix: "SEED-MOM-JEANS",
+    colour: "Light Blue",
+    titleBn: "হাই-ওয়েস্ট মম জিন্স",
+    titleEn: "High-Waist Mom Jeans",
+    descriptionBn: "ভিনটেজ-অনুপ্রাণিত হাই-ওয়েস্ট মম-ফিট জিন্স, রিল্যাক্সড হিপ ও টেপার্ড অ্যাংকেলসহ।",
+    descriptionEn: "A vintage-inspired, high-waist mom fit with a relaxed hip and tapered ankle.",
+    featured: true,
+    pricePoisha: 155_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "S", stock: 18 },
+      { size: "M", stock: 40 },
+      { size: "L", stock: 27 },
+      { size: "XL", stock: 5 },
+    ],
+  },
+  // ---- wide-leg-and-palazzo ----
+  {
+    slug: "black-palazzo-trousers",
+    categorySlug: "wide-leg-and-palazzo",
+    skuPrefix: "SEED-BLACK-PALAZZO",
+    colour: "Black",
+    titleBn: "ব্ল্যাক প্যালাজো ট্রাউজার্স",
+    titleEn: "Black Palazzo Trousers",
+    descriptionBn: "হালকা ফ্লোয়ি ফ্যাব্রিকে তৈরি উঁচু কোমরের প্যালাজো ট্রাউজার্স, অফিস থেকে ইফতার পার্টি — সবখানে মানানসই।",
+    descriptionEn: "A high-waist palazzo cut in lightweight, flowy fabric that moves easily from office to iftar party.",
+    featured: false,
+    pricePoisha: 120_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "M", stock: 30 },
+      { size: "L", stock: 45 },
+      { size: "XL", stock: 12 },
+    ],
+  },
+  {
+    slug: "flowy-wide-leg-pants",
+    categorySlug: "wide-leg-and-palazzo",
+    skuPrefix: "SEED-WIDE-LEG",
+    colour: "Terracotta",
+    titleBn: "ফ্লোয়ি ওয়াইড-লেগ প্যান্ট",
+    titleEn: "Flowy Wide-Leg Pants",
+    descriptionBn: "টেরাকোটা রঙের ওয়াইড-লেগ প্যান্ট, নরম ড্রেপ ও সাইড পকেটসহ — গরম আবহাওয়ার জন্য উপযুক্ত।",
+    descriptionEn: "Terracotta wide-leg pants with a soft drape and side pockets — built for warm-weather comfort.",
+    featured: true,
+    pricePoisha: 135_000,
+    compareAtPricePoisha: 155_000,
+    variants: [
+      { size: "S", stock: 20 },
+      { size: "M", stock: 36 },
+      { size: "L", stock: 0 },
+    ],
+  },
+  // ---- baggy-and-cargo ----
+  {
+    slug: "olive-cargo-joggers",
+    categorySlug: "baggy-and-cargo",
+    skuPrefix: "SEED-OLIVE-CARGO",
+    colour: "Olive",
+    titleBn: "অলিভ কার্গো জগার্স",
+    titleEn: "Olive Cargo Joggers",
+    descriptionBn: "ইলাস্টিক কোমর ও কাফসহ রিল্যাক্সড-ফিট কার্গো জগার্স, একাধিক পকেটসহ।",
+    descriptionEn: "Relaxed-fit cargo joggers with an elastic waist and cuffs, plus multiple utility pockets.",
+    featured: false,
+    pricePoisha: 145_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "S", stock: 15 },
+      { size: "M", stock: 28 },
+      { size: "L", stock: 33 },
+      { size: "XL", stock: 9 },
+    ],
+  },
+  {
+    slug: "baggy-denim-cargo-pants",
+    categorySlug: "baggy-and-cargo",
+    skuPrefix: "SEED-BAGGY-CARGO",
+    colour: "Washed Blue",
+    titleBn: "ব্যাগি ডেনিম কার্গো প্যান্ট",
+    titleEn: "Baggy Denim Cargo Pants",
+    descriptionBn: "ওয়াশড ডেনিমে তৈরি ব্যাগি-ফিট কার্গো প্যান্ট, সাইড কার্গো পকেট ও স্টিচড ডিটেইলসহ।",
+    descriptionEn: "Baggy-fit cargo pants in washed denim, with side cargo pockets and topstitched detailing.",
+    featured: false,
+    pricePoisha: 170_000,
+    compareAtPricePoisha: 195_000,
+    variants: [
+      { size: "M", stock: 24 },
+      { size: "L", stock: 31 },
+      { size: "XL", stock: 3 },
+    ],
+  },
+  // ---- t-shirts ----
+  {
+    slug: "basic-cotton-crew-tee",
+    categorySlug: "t-shirts",
+    skuPrefix: "SEED-CREW-TEE",
+    colour: "White",
+    titleBn: "বেসিক কটন ক্রু টি-শার্ট",
+    titleEn: "Basic Cotton Crew Tee",
+    descriptionBn: "১০০% কটনে তৈরি নরম, নিঃশ্বাসযোগ্য ক্রু-নেক টি-শার্ট — প্রতিদিনের বেসিক।",
+    descriptionEn: "A soft, breathable crew-neck tee in 100% cotton — the everyday basic.",
+    featured: true,
+    pricePoisha: 65_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "S", stock: 50 },
+      { size: "M", stock: 60 },
+      { size: "L", stock: 45 },
+      { size: "XL", stock: 20 },
+    ],
+  },
+  {
+    slug: "oversized-graphic-tee",
+    categorySlug: "t-shirts",
+    skuPrefix: "SEED-GRAPHIC-TEE",
+    colour: "Black",
+    titleBn: "ওভারসাইজড গ্রাফিক টি-শার্ট",
+    titleEn: "Oversized Graphic Tee",
+    descriptionBn: "ড্রপ-শোল্ডার কাটে তৈরি ওভারসাইজড গ্রাফিক-প্রিন্ট টি-শার্ট, হেভি কটন জার্সিতে।",
+    descriptionEn: "An oversized, drop-shoulder graphic tee in heavyweight cotton jersey.",
+    featured: false,
+    pricePoisha: 75_000,
+    compareAtPricePoisha: 90_000,
+    variants: [
+      { size: "S", stock: 25 },
+      { size: "M", stock: 38 },
+      { size: "L", stock: 0 },
+    ],
+  },
+  {
+    slug: "ribbed-fitted-tee",
+    categorySlug: "t-shirts",
+    skuPrefix: "SEED-RIBBED-TEE",
+    colour: "Maroon",
+    titleBn: "রিবড ফিটেড টি-শার্ট",
+    titleEn: "Ribbed Fitted Tee",
+    descriptionBn: "স্ট্রেচি রিবড ফ্যাব্রিকে তৈরি ফিটেড টি-শার্ট, লেয়ারিং বা একক পরার জন্য উপযুক্ত।",
+    descriptionEn: "A fitted tee in stretchy ribbed fabric — works layered or worn on its own.",
+    featured: false,
+    pricePoisha: 70_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "S", stock: 19 },
+      { size: "M", stock: 27 },
+      { size: "L", stock: 14 },
+    ],
+  },
+  // ---- shirts ----
+  {
+    slug: "white-cotton-formal-shirt",
+    categorySlug: "shirts",
+    skuPrefix: "SEED-FORMAL-SHIRT",
+    colour: "White",
+    titleBn: "হোয়াইট কটন ফরমাল শার্ট",
+    titleEn: "White Cotton Formal Shirt",
+    descriptionBn: "ক্রিস্প কটন পপলিনে তৈরি ক্লাসিক ফরমাল শার্ট, অফিস বা ফরমাল অনুষ্ঠানের জন্য উপযুক্ত।",
+    descriptionEn: "A classic formal shirt in crisp cotton poplin, suited to office wear or formal occasions.",
+    featured: true,
+    pricePoisha: 110_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "S", stock: 21 },
+      { size: "M", stock: 35 },
+      { size: "L", stock: 29 },
+      { size: "XL", stock: 6 },
+    ],
+  },
+  {
+    slug: "printed-rayon-shirt",
+    categorySlug: "shirts",
+    skuPrefix: "SEED-RAYON-SHIRT",
+    colour: "Floral Print",
+    titleBn: "প্রিন্টেড রেয়ন শার্ট",
+    titleEn: "Printed Rayon Shirt",
+    descriptionBn: "হালকা রেয়ন ফ্যাব্রিকে ফ্লোরাল প্রিন্টের শার্ট, রিল্যাক্সড ফিট ও বাটন-ডাউন ফ্রন্টসহ।",
+    descriptionEn: "A floral-print shirt in lightweight rayon, relaxed fit with a button-down front.",
+    featured: false,
+    pricePoisha: 105_000,
+    compareAtPricePoisha: 125_000,
+    variants: [
+      { size: "S", stock: 16 },
+      { size: "M", stock: 23 },
+      { size: "L", stock: 0 },
+    ],
+  },
+  // ---- tops ----
+  {
+    slug: "satin-cami-top",
+    categorySlug: "tops",
+    skuPrefix: "SEED-CAMI-TOP",
+    colour: "Blush Pink",
+    titleBn: "সাটিন ক্যামি টপ",
+    titleEn: "Satin Cami Top",
+    descriptionBn: "মসৃণ সাটিন ফ্যাব্রিকে তৈরি অ্যাডজাস্টেবল-স্ট্র্যাপ ক্যামি টপ, ইভিনিং আউটফিটের জন্য উপযুক্ত।",
+    descriptionEn: "An adjustable-strap cami top in smooth satin, dressy enough for an evening out.",
+    featured: false,
+    pricePoisha: 85_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "S", stock: 30 },
+      { size: "M", stock: 40 },
+      { size: "L", stock: 17 },
+    ],
+  },
+  {
+    slug: "floral-wrap-top",
+    categorySlug: "tops",
+    skuPrefix: "SEED-WRAP-TOP",
+    colour: "Floral Print",
+    titleBn: "ফ্লোরাল র‍্যাপ টপ",
+    titleEn: "Floral Wrap Top",
+    descriptionBn: "ফ্লোরাল প্রিন্টের র‍্যাপ-স্টাইল টপ, ভি-নেক ও টাই-ওয়েস্ট ডিটেইলসহ।",
+    descriptionEn: "A wrap-style top in floral print with a flattering V-neck and tie-waist detail.",
+    featured: true,
+    pricePoisha: 95_000,
+    compareAtPricePoisha: 110_000,
+    variants: [
+      { size: "S", stock: 22 },
+      { size: "M", stock: 31 },
+      { size: "L", stock: 26 },
+      { size: "XL", stock: 4 },
+    ],
+  },
+  {
+    slug: "boxy-crop-top",
+    categorySlug: "tops",
+    skuPrefix: "SEED-CROP-TOP",
+    colour: "Lavender",
+    titleBn: "বক্সি ক্রপ টপ",
+    titleEn: "Boxy Crop Top",
+    descriptionBn: "রিল্যাক্সড বক্সি ফিটের ক্রপ টপ, হাই-ওয়েস্ট বটমসের সাথে পরার জন্য উপযুক্ত।",
+    descriptionEn: "A relaxed, boxy-fit crop top designed to pair with high-waist bottoms.",
+    featured: false,
+    pricePoisha: 80_000,
+    compareAtPricePoisha: null,
+    variants: [
+      { size: "S", stock: 28 },
+      { size: "M", stock: 33 },
+      { size: "L", stock: 0 },
+    ],
+  },
+];
+
+interface BannerSeed {
+  readonly headline: string;
+  readonly linkTarget: string;
+  readonly altText: string;
+  readonly sortOrder: number;
+}
+
+const BANNERS: readonly BannerSeed[] = [
+  {
+    headline: "New Arrivals Are Here",
+    linkTarget: "/products?sort=newest",
+    altText: "Banner promoting the newest arrivals",
+    sortOrder: 0,
+  },
+  {
+    headline: "Up to 20% Off Selected Styles",
+    linkTarget: "/products",
+    altText: "Banner promoting discounted styles",
+    sortOrder: 1,
+  },
+];
 
 async function main(): Promise<void> {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ["error", "warn"] });
@@ -215,7 +543,102 @@ async function main(): Promise<void> {
       console.log(`Reusing existing coupon ${coupon.id} (${COUPON_CODE})`);
     }
 
-    // ---- 5. Capture everything an E2E test runner needs ----
+    // ---- 5. Expanded catalog, purely so the storefront doesn't look empty
+    // (not depended on by exact value anywhere — see EXPANDED_PRODUCTS) ----
+    const categories = await app.get(ListCategories).execute();
+    let createdProducts = 0;
+    let createdVariants = 0;
+    for (const seed of EXPANDED_PRODUCTS) {
+      const category = categories.find((c) => c.slug === seed.categorySlug);
+      if (!category) {
+        console.warn(`Skipping "${seed.slug}" — category "${seed.categorySlug}" not found.`);
+        continue;
+      }
+
+      let expProduct = await products.findBySlug(seed.slug);
+      if (!expProduct) {
+        expProduct = await app.get(CreateProduct).execute({
+          slug: seed.slug,
+          categoryId: category.id,
+          titleBn: seed.titleBn,
+          titleEn: seed.titleEn,
+          descriptionBn: seed.descriptionBn,
+          descriptionEn: seed.descriptionEn,
+          featured: seed.featured,
+        });
+        createdProducts += 1;
+      }
+
+      const createdVariantEntities: { variant: ProductVariant; desiredStock: number }[] = [];
+      for (const v of seed.variants) {
+        const sku = `${seed.skuPrefix}-${v.size}`;
+        let expVariant = await variants.findBySku(sku);
+        if (!expVariant) {
+          expVariant = await app.get(CreateVariant).execute({
+            productId: expProduct.id,
+            sku,
+            size: v.size,
+            colour: seed.colour,
+            pricePoisha: seed.pricePoisha,
+            compareAtPricePoisha: seed.compareAtPricePoisha,
+          });
+          createdVariants += 1;
+        }
+        createdVariantEntities.push({ variant: expVariant, desiredStock: v.stock });
+      }
+
+      if (expProduct.status !== "published") {
+        await app.get(AddProductImage).execute({
+          productId: expProduct.id,
+          media: { filename: "seed.png", mimeType: "image/png", data: FAKE_PNG },
+          altTextBn: seed.titleBn,
+          altTextEn: seed.titleEn,
+        });
+        await app.get(PublishProduct).execute({ productId: expProduct.id, actorId: owner.id });
+      }
+
+      for (const { variant: expVariant, desiredStock } of createdVariantEntities) {
+        if (desiredStock <= 0) continue; // nothing to top up — 0 is the realistic sold-out state
+        const stock = await app.get(GetVariantStock).execute(expVariant.id);
+        const available = stock?.available ?? 0;
+        if (available < desiredStock) {
+          await app.get(AdjustStock).execute({
+            variantId: expVariant.id,
+            delta: desiredStock - available,
+            reason: "other",
+            note: "Local dev seed (seed-local.ts expanded catalog)",
+            actorId: owner.id,
+          });
+        }
+      }
+    }
+    console.log(
+      `Expanded catalog: ${EXPANDED_PRODUCTS.length} products considered, ${createdProducts} created, ${createdVariants} variants created.`
+    );
+
+    // ---- 6. Home-page banners ----
+    const banners = app.get<BannerRepository>(CONTENT_TOKENS.BannerRepository);
+    const existingBanners = await banners.listAll();
+    let createdBanners = 0;
+    for (const seed of BANNERS) {
+      if (existingBanners.some((b) => b.toProps().headline === seed.headline)) {
+        continue;
+      }
+      const stored = await app.get(UploadBannerMedia).execute({ filename: "banner.png", mimeType: "image/png", data: FAKE_PNG });
+      await app.get(CreateBanner).execute({
+        mediaUrl: stored.url,
+        altText: seed.altText,
+        headline: seed.headline,
+        linkTarget: seed.linkTarget,
+        active: true,
+        sortOrder: seed.sortOrder,
+        actorId: owner.id,
+      });
+      createdBanners += 1;
+    }
+    console.log(`Banners: ${BANNERS.length} considered, ${createdBanners} created.`);
+
+    // ---- 7. Capture everything an E2E test runner needs ----
     const outputPath = resolve(__dirname, "../.seed-output.json");
     writeFileSync(
       outputPath,
