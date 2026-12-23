@@ -11,7 +11,8 @@
     "test": "bun test",
     "migrate": "node-pg-migrate -m migrations up",
     "docs:generate": "bun run scripts/generate-openapi.ts",
-    "seed:owner": "bun run scripts/seed-owner.ts"
+    "seed:owner": "bun run scripts/seed-owner.ts",
+    "seed:local": "bun run scripts/seed-local.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.6",

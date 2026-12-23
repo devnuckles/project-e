@@ -31,6 +31,11 @@ Thumbs.db
 # Local backups (server-side backups live outside the repo)
 backups/
 
+# Local dev seed output (apps/api/scripts/seed-local.ts) — contains a
+# locally-generated TOTP secret, not a real credential, but still not
+# committed since it's a run-local fixture.
+apps/api/.seed-output.json
+
 # Agent worktrees
 .claude/worktrees/
 
