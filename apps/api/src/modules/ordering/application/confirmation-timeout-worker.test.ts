@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { FakeSmsGateway } from "../../identity/application/testing/fakes";
 import { ReleaseStock } from "../../inventory/application/release-stock";
 import {
   FakeInventoryUnitOfWork,
@@ -6,9 +7,12 @@ import {
   FakeVariantStockRepository,
   buildVariantStock,
 } from "../../inventory/application/testing/fakes";
+import { GetStoreSettings } from "../../store-settings/application/get-store-settings";
+import { FakeMessageTemplateRepository, FakeStoreSettingsRepository } from "../../store-settings/application/testing/fakes";
 import { CancelOrder } from "./cancel-order";
 import { ConfirmOrder } from "./confirm-order";
 import { ConfirmationTimeoutWorker } from "./confirmation-timeout-worker";
+import { NotifyOrderEvent } from "./notify-order-event";
 import { FakeAuditLogRepository, FakeOrderRepository, buildOrder, buildOrderItem, buildOrderingConfig } from "./testing/fakes";
 
 describe("ConfirmationTimeoutWorker", () => {
@@ -19,7 +23,12 @@ describe("ConfirmationTimeoutWorker", () => {
     const inventoryUow = new FakeInventoryUnitOfWork(variantStock, stockLedger);
     const releaseStock = new ReleaseStock(inventoryUow);
     const auditLog = new FakeAuditLogRepository();
-    const cancelOrder = new CancelOrder(orders, releaseStock, auditLog);
+    const notifyOrderEvent = new NotifyOrderEvent(
+      new FakeMessageTemplateRepository(),
+      new FakeSmsGateway(),
+      new GetStoreSettings(new FakeStoreSettingsRepository())
+    );
+    const cancelOrder = new CancelOrder(orders, releaseStock, auditLog, notifyOrderEvent);
     const confirmOrder = new ConfirmOrder(orders, auditLog);
     const config = buildOrderingConfig({ confirmationTimeoutHours: 24 });
     const worker = new ConfirmationTimeoutWorker(orders, config, cancelOrder);

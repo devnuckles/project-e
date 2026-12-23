@@ -7,6 +7,7 @@ import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
 import { IdentityModule } from "../identity/identity.module";
 import { InventoryModule } from "../inventory/inventory.module";
 import { PG_POOL } from "../shared/infrastructure/pg-pool.provider";
+import { StoreSettingsModule } from "../store-settings/store-settings.module";
 import { CancelOrder } from "./application/cancel-order";
 import { ConfirmOrder } from "./application/confirm-order";
 import { ConfirmationTimeoutWorker } from "./application/confirmation-timeout-worker";
@@ -18,6 +19,7 @@ import { GetShippingSettings } from "./application/get-shipping-settings";
 import { InitPaymentSession } from "./application/init-payment-session";
 import { ListDeliveryZones } from "./application/list-delivery-zones";
 import { ListOrdersForAdmin } from "./application/list-orders-for-admin";
+import { NotifyOrderEvent } from "./application/notify-order-event";
 import type { OrderingConfig } from "./application/ordering-config";
 import { PlaceOrder } from "./application/place-order";
 import { ProcessPaymentWebhook } from "./application/process-payment-webhook";
@@ -111,7 +113,7 @@ const orderRepositoryProvider: Provider = {
  * booking.
  */
 @Module({
-  imports: [InventoryModule, CatalogModule, IdentityModule, FeatureFlagsModule, CouponsModule],
+  imports: [InventoryModule, CatalogModule, IdentityModule, FeatureFlagsModule, CouponsModule, StoreSettingsModule],
   controllers: [
     CheckoutController,
     OrdersController,
@@ -128,6 +130,7 @@ const orderRepositoryProvider: Provider = {
     { provide: ORDERING_TOKENS.OrderingUnitOfWork, useClass: PgOrderingUnitOfWork },
     { provide: ORDERING_TOKENS.PhoneBlocklist, useClass: NeverBlockedPhoneBlocklist },
     { provide: ORDERING_TOKENS.PaymentGateway, useClass: UnverifiedPaymentGateway },
+    NotifyOrderEvent,
     PlaceOrder,
     ConfirmOrder,
     CancelOrder,

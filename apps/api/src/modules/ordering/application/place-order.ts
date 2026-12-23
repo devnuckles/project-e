@@ -35,6 +35,7 @@ import {
 } from "../domain/ordering.errors";
 import type { OrderLineRequest, OrderSource, PaymentMethod, RiskFlag } from "../domain/ordering.types";
 import { ORDERING_TOKENS } from "../ordering.tokens";
+import { NotifyOrderEvent } from "./notify-order-event";
 import type { OrderingConfig } from "./ordering-config";
 
 export interface PlaceOrderLineInput {
@@ -199,7 +200,8 @@ export class PlaceOrder {
     private readonly reserveStock: ReserveStock,
     private readonly releaseStock: ReleaseStock,
     private readonly validateCoupon: ValidateCoupon,
-    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader
+    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader,
+    private readonly notifyOrderEvent: NotifyOrderEvent
   ) {}
 
   async execute(input: PlaceOrderInput): Promise<PlaceOrderResult> {
@@ -405,6 +407,21 @@ export class PlaceOrder {
           "Order creation conflicted on idempotency key, but the original order could not be located."
         );
       }
+
+      // specs/store-settings.md #12's "order_confirmation" template — sent
+      // once, for a genuinely new order only (never for the idempotency-
+      // conflict/replay path above, which reused an order a prior call
+      // already notified for). Best-effort: NotifyOrderEvent never throws.
+      const newOrderProps = outcome.order.toProps();
+      await this.notifyOrderEvent.execute({
+        templateKey: "order_confirmation",
+        phone: newOrderProps.customerPhone,
+        variables: {
+          customer_name: newOrderProps.customerName,
+          order_number: newOrderProps.orderNumber,
+          total_amount: outcome.order.total.formatTaka(),
+        },
+      });
 
       return toResult({ order: outcome.order, items: outcome.items }, false);
     } catch (err) {

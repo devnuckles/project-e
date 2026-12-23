@@ -5,6 +5,7 @@ import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
 import type { OrderRepository } from "../domain/ports/order.repository";
 import type { OrderStatus } from "../domain/ordering.types";
 import { ORDERING_TOKENS } from "../ordering.tokens";
+import { NotifyOrderEvent } from "./notify-order-event";
 
 export interface CancelOrderInput {
   readonly orderId: string;
@@ -54,7 +55,8 @@ export class CancelOrder {
   constructor(
     @Inject(ORDERING_TOKENS.OrderRepository) private readonly orders: OrderRepository,
     private readonly releaseStock: ReleaseStock,
-    @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository
+    @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository,
+    private readonly notifyOrderEvent: NotifyOrderEvent
   ) {}
 
   async execute(input: CancelOrderInput): Promise<CancelOrderResult> {
@@ -89,6 +91,19 @@ export class CancelOrder {
       entityId: input.orderId,
       before: { status: fromStatus },
       after: { status: "cancelled", reason: input.reason },
+    });
+
+    // specs/store-settings.md #12's "order_cancelled" template. Best-effort:
+    // NotifyOrderEvent never throws, so a notification problem can't turn a
+    // successful cancellation into a failed one.
+    await this.notifyOrderEvent.execute({
+      templateKey: "order_cancelled",
+      phone: existing.order.customerPhone,
+      variables: {
+        customer_name: existing.order.toProps().customerName,
+        order_number: existing.order.orderNumber,
+        reason: input.reason,
+      },
     });
 
     return { cancelled: true };

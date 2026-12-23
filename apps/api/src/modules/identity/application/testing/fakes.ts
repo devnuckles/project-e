@@ -295,9 +295,14 @@ export class FakeRateLimiter implements RateLimiter {
 
 export class FakeSmsGateway implements SmsGateway {
   readonly sent: Array<{ phone: string; code: string }> = [];
+  readonly sentMessages: Array<{ phone: string; message: string }> = [];
 
   async sendOtp(phone: string, code: string): Promise<void> {
     this.sent.push({ phone, code });
+  }
+
+  async send(phone: string, message: string): Promise<void> {
+    this.sentMessages.push({ phone, message });
   }
 }
 

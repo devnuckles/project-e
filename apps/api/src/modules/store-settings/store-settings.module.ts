@@ -77,5 +77,11 @@ const messageTemplateRepositoryProvider: Provider = {
     ListMessageTemplates,
     SetMessageTemplate,
   ],
+  // `MessageTemplateRepository` and `GetStoreSettings` are exported so
+  // Ordering's `NotifyOrderEvent` can look up a saved order-lifecycle
+  // template and the store's display name in-process — the token export
+  // mirrors `FeatureFlagsModule`'s `FEATURE_FLAGS_TOKENS.Reader`, the class
+  // export mirrors `CouponsModule`'s `ValidateCoupon`.
+  exports: [STORE_SETTINGS_TOKENS.MessageTemplateRepository, GetStoreSettings],
 })
 export class StoreSettingsModule {}

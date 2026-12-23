@@ -130,6 +130,12 @@ const identityConfigProvider: Provider = {
     JwtAuthGuard,
     RolesGuard,
   ],
-  exports: [JwtAuthGuard, RolesGuard, IDENTITY_TOKENS.TokenService, IDENTITY_TOKENS.StaffAccountRepository],
+  exports: [
+    JwtAuthGuard,
+    RolesGuard,
+    IDENTITY_TOKENS.TokenService,
+    IDENTITY_TOKENS.StaffAccountRepository,
+    IDENTITY_TOKENS.SmsGateway,
+  ],
 })
 export class IdentityModule {}

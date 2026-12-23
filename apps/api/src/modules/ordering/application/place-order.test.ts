@@ -8,6 +8,7 @@ import {
 } from "../../catalog/application/testing/fakes";
 import { FakeCouponRepository, buildCoupon } from "../../coupons/application/testing/fakes";
 import { ValidateCoupon } from "../../coupons/application/validate-coupon";
+import { FakeSmsGateway } from "../../identity/application/testing/fakes";
 import { ReleaseStock } from "../../inventory/application/release-stock";
 import { ReserveStock } from "../../inventory/application/reserve-stock";
 import {
@@ -19,6 +20,8 @@ import {
 } from "../../inventory/application/testing/fakes";
 import { SoldOutError } from "../../inventory/domain/inventory.errors";
 import { ValidationDomainError } from "../../shared/domain/domain-error";
+import { GetStoreSettings } from "../../store-settings/application/get-store-settings";
+import { FakeMessageTemplateRepository, FakeStoreSettingsRepository } from "../../store-settings/application/testing/fakes";
 import { Order } from "../domain/order.entity";
 import { OrderItem } from "../domain/order-item.entity";
 import {
@@ -40,6 +43,7 @@ import {
   FakeShippingSettingsRepository,
   buildOrderingConfig,
 } from "./testing/fakes";
+import { NotifyOrderEvent } from "./notify-order-event";
 import { PlaceOrder } from "./place-order";
 
 /**
@@ -92,6 +96,11 @@ function setup(options?: {
   const config = buildOrderingConfig(options?.config);
   const validateCoupon = new ValidateCoupon(coupons);
 
+  const messageTemplates = new FakeMessageTemplateRepository();
+  const smsGateway = new FakeSmsGateway();
+  const getStoreSettings = new GetStoreSettings(new FakeStoreSettingsRepository());
+  const notifyOrderEvent = new NotifyOrderEvent(messageTemplates, smsGateway, getStoreSettings);
+
   const placeOrder = new PlaceOrder(
     orders,
     deliveryZones,
@@ -104,7 +113,8 @@ function setup(options?: {
     reserveStock,
     releaseStock,
     validateCoupon,
-    options?.featureFlags ?? new FakeFeatureFlagReader()
+    options?.featureFlags ?? new FakeFeatureFlagReader(),
+    notifyOrderEvent
   );
 
   // Seed one purchasable variant and a Dhaka zone by default.
@@ -142,6 +152,8 @@ function setup(options?: {
     releaseStock,
     getVariantForOrder,
     validateCoupon,
+    messageTemplates,
+    smsGateway,
   };
 }
 
@@ -177,6 +189,37 @@ describe("PlaceOrder", () => {
     expect(result.items).toHaveLength(1);
     expect(result.items[0]?.sku).toBe("SKU-1");
     expect((await variantStock.findById("v1"))?.reserved).toBe(2);
+  });
+
+  it("sends the order_confirmation notification for a genuinely new order, rendered from the saved template", async () => {
+    const { placeOrder, messageTemplates, smsGateway } = setup();
+    await messageTemplates.upsert(
+      "order_confirmation",
+      "sms",
+      "en",
+      "Hi {{customer_name}}, your order {{order_number}} ({{total_amount}}) is confirmed.",
+      true,
+      "staff-1"
+    );
+
+    const result = await placeOrder.execute({ ...baseInput, source: "website", idempotencyKey: "key-notify" });
+
+    expect(result.order.totalPoisha).toBe(207_000);
+    expect(smsGateway.sentMessages).toHaveLength(1);
+    expect(smsGateway.sentMessages[0]?.phone).toBe("+8801712345678");
+    expect(smsGateway.sentMessages[0]?.message).toBe(
+      `Hi Rahima Khatun, your order ${result.order.orderNumber} (৳2,070) is confirmed.`
+    );
+  });
+
+  it("does not send a second notification for an idempotent replay of an already-placed order", async () => {
+    const { placeOrder, messageTemplates, smsGateway } = setup();
+    await messageTemplates.upsert("order_confirmation", "sms", "en", "Order {{order_number}} confirmed.", true, "staff-1");
+
+    await placeOrder.execute({ ...baseInput, source: "website", idempotencyKey: "key-replay" });
+    await placeOrder.execute({ ...baseInput, source: "website", idempotencyKey: "key-replay" });
+
+    expect(smsGateway.sentMessages).toHaveLength(1);
   });
 
   it("test case 11: an AI-agent draft order uses the identical contract — source/ai_draft are first-class input, stock is really reserved", async () => {
@@ -496,6 +539,11 @@ describe("PlaceOrder", () => {
     const releaseStock = new ReleaseStock(inventoryUow);
     const getVariantForOrder = new GetVariantForOrder(variants, products);
     const validateCoupon = new ValidateCoupon(coupons);
+    const notifyOrderEvent = new NotifyOrderEvent(
+      new FakeMessageTemplateRepository(),
+      new FakeSmsGateway(),
+      new GetStoreSettings(new FakeStoreSettingsRepository())
+    );
 
     const placeOrder = new PlaceOrder(
       racingOrders,
@@ -509,7 +557,8 @@ describe("PlaceOrder", () => {
       reserveStock,
       releaseStock,
       validateCoupon,
-      new FakeFeatureFlagReader()
+      new FakeFeatureFlagReader(),
+      notifyOrderEvent
     );
 
     // Simulate the winner's own, already-committed ReserveStock call —
@@ -567,6 +616,11 @@ describe("PlaceOrder", () => {
     const orderNumbers = new FakeOrderNumberSequenceRepository();
     const orderingUow = new FakeOrderingUnitOfWork(orders, orderNumbers, coupons);
     const validateCoupon = new ValidateCoupon(coupons);
+    const notifyOrderEvent = new NotifyOrderEvent(
+      new FakeMessageTemplateRepository(),
+      new FakeSmsGateway(),
+      new GetStoreSettings(new FakeStoreSettingsRepository())
+    );
 
     const placeOrder = new PlaceOrder(
       orders,
@@ -580,7 +634,8 @@ describe("PlaceOrder", () => {
       reserveStock,
       releaseStock,
       validateCoupon,
-      new FakeFeatureFlagReader()
+      new FakeFeatureFlagReader(),
+      notifyOrderEvent
     );
 
     await expect(

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { FakeSmsGateway } from "../../identity/application/testing/fakes";
 import { ReleaseStock } from "../../inventory/application/release-stock";
 import {
   FakeInventoryUnitOfWork,
@@ -6,7 +7,10 @@ import {
   FakeVariantStockRepository,
   buildVariantStock,
 } from "../../inventory/application/testing/fakes";
+import { GetStoreSettings } from "../../store-settings/application/get-store-settings";
+import { FakeMessageTemplateRepository, FakeStoreSettingsRepository } from "../../store-settings/application/testing/fakes";
 import { CancelOrder } from "./cancel-order";
+import { NotifyOrderEvent } from "./notify-order-event";
 import { FakeAuditLogRepository, FakeOrderRepository, buildOrder, buildOrderItem } from "./testing/fakes";
 
 describe("CancelOrder", () => {
@@ -17,8 +21,12 @@ describe("CancelOrder", () => {
     const inventoryUow = new FakeInventoryUnitOfWork(variantStock, stockLedger);
     const releaseStock = new ReleaseStock(inventoryUow);
     const auditLog = new FakeAuditLogRepository();
-    const cancelOrder = new CancelOrder(orders, releaseStock, auditLog);
-    return { orders, variantStock, stockLedger, releaseStock, auditLog, cancelOrder };
+    const messageTemplates = new FakeMessageTemplateRepository();
+    const smsGateway = new FakeSmsGateway();
+    const getStoreSettings = new GetStoreSettings(new FakeStoreSettingsRepository());
+    const notifyOrderEvent = new NotifyOrderEvent(messageTemplates, smsGateway, getStoreSettings);
+    const cancelOrder = new CancelOrder(orders, releaseStock, auditLog, notifyOrderEvent);
+    return { orders, variantStock, stockLedger, releaseStock, auditLog, cancelOrder, messageTemplates, smsGateway };
   }
 
   it("cancels a pending order and releases its reserved stock (specs/stock-reservation.md #5)", async () => {
@@ -34,6 +42,42 @@ describe("CancelOrder", () => {
     expect((await orders.findById("o1"))?.order.status).toBe("cancelled");
     expect((await variantStock.findById("v1"))?.reserved).toBe(0);
     expect((await variantStock.findById("v1"))?.available).toBe(5);
+  });
+
+  it("sends the order_cancelled notification, rendered from the saved template", async () => {
+    const { orders, variantStock, cancelOrder, messageTemplates, smsGateway } = setup();
+    orders.seed(buildOrder({ id: "o1", status: "pending_confirmation", customerPhone: "+8801712345678" }), [
+      buildOrderItem({ id: "i1", orderId: "o1", variantId: "v1", quantity: 2 }),
+    ]);
+    variantStock.seed(buildVariantStock({ variantId: "v1", onHand: 5, reserved: 2 }));
+    await messageTemplates.upsert(
+      "order_cancelled",
+      "sms",
+      "en",
+      "Hi {{customer_name}}, order {{order_number}} was cancelled: {{reason}}.",
+      true,
+      "staff-1"
+    );
+
+    const result = await cancelOrder.execute({ orderId: "o1", reason: "customer_requested", now: new Date() });
+
+    expect(result.cancelled).toBe(true);
+    expect(smsGateway.sentMessages).toHaveLength(1);
+    expect(smsGateway.sentMessages[0]).toEqual({
+      phone: "+8801712345678",
+      message: "Hi Test Customer, order QE-2026-0000o1 was cancelled: customer_requested.",
+    });
+  });
+
+  it("does not notify when the cancellation itself is a no-op", async () => {
+    const { orders, cancelOrder, messageTemplates, smsGateway } = setup();
+    orders.seed(buildOrder({ id: "o1", status: "cancelled" }));
+    await messageTemplates.upsert("order_cancelled", "sms", "en", "Order cancelled.", true, "staff-1");
+
+    const result = await cancelOrder.execute({ orderId: "o1", reason: "customer_requested", now: new Date() });
+
+    expect(result.cancelled).toBe(false);
+    expect(smsGateway.sentMessages).toHaveLength(0);
   });
 
   it("cancels a confirmed order too and releases its reserved stock (specs/order-management.md #6)", async () => {

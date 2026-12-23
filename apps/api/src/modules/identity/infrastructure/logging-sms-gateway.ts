@@ -13,6 +13,10 @@ export class LoggingSmsGateway implements SmsGateway {
   async sendOtp(phone: string): Promise<void> {
     this.logger.warn(`SMS gateway not configured — OTP not actually sent to ${maskPhone(phone)}.`);
   }
+
+  async send(phone: string): Promise<void> {
+    this.logger.warn(`SMS gateway not configured — message not actually sent to ${maskPhone(phone)}.`);
+  }
 }
 
 function maskPhone(phone: string): string {
