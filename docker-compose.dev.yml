@@ -1,0 +1,102 @@
+# LOCAL-ONLY dev stack: postgres + api + web + admin, direct exposed ports,
+# no Caddy/TLS/redis. For the real deploy target see deploy/docker-compose.prod.yml.
+# All secrets below are dummy, local-only placeholders — never real credentials.
+#
+# Usage (from repo root):
+#   docker compose -f docker-compose.dev.yml up -d --build
+#   curl http://localhost:4000/health
+#   open http://localhost:3000 (web) and http://localhost:3001 (admin)
+#   docker compose -f docker-compose.dev.yml down          # stop
+#   docker compose -f docker-compose.dev.yml down -v       # stop + wipe db data
+name: queens-export-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: qe_dev
+      POSTGRES_PASSWORD: dev_local_only_password
+      POSTGRES_DB: queens_export_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - qe_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qe_dev -d queens_export_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    restart: unless-stopped
+    # Prod image's CMD just starts the server; dev also needs migrations to
+    # run on every startup against the fresh dev db (apps/api/package.json
+    # "migrate": "node-pg-migrate -m migrations up").
+    command: ["sh", "-c", "bun run migrate && bun dist/main.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      DATABASE_URL: postgresql://qe_dev:dev_local_only_password@postgres:5432/queens_export_dev
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001
+      JWT_ACCESS_SECRET: dev-local-only-jwt-access-secret-32-chars-minimum
+      TOTP_SECRET_ENCRYPTION_KEY: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      OTP_CODE_HASH_SECRET: dev-local-only-otp-hash-secret
+      SETTINGS_CREDENTIAL_ENCRYPTION_KEY: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 10
+
+  admin:
+    build:
+      context: .
+      dockerfile: deploy/admin.Dockerfile
+      args:
+        NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3001:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 10
+
+volumes:
+  qe_dev_pgdata:

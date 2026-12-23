@@ -10,3 +10,8 @@ backups
 docs
 specs
 *.md
+# deploy/api.Dockerfile copies docs/releases into the image (see
+# apps/api/src/modules/releases/releases.service.ts) — re-include it even
+# though docs/ and *.md are excluded above.
+!docs/releases
+!docs/releases/**
