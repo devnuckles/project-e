@@ -128,18 +128,18 @@ export class PgCouponRepository implements CouponRepository {
   }): Promise<boolean> {
     const result = await this.db.query(
       `UPDATE coupons
-       SET uses_total = uses_total + 1, updated_at = $4
+       SET uses_total = uses_total + 1, updated_at = $3
        WHERE id = $1
          AND active = true
-         AND (valid_from IS NULL OR valid_from <= $4)
-         AND (valid_until IS NULL OR valid_until >= $4)
+         AND (valid_from IS NULL OR valid_from <= $3)
+         AND (valid_until IS NULL OR valid_until >= $3)
          AND (max_uses_total IS NULL OR uses_total < max_uses_total)
          AND (
            max_uses_per_customer IS NULL
            OR (SELECT count(*) FROM coupon_redemptions WHERE coupon_id = $1 AND customer_phone = $2) < max_uses_per_customer
          )
        RETURNING id`,
-      [input.couponId, input.customerPhone, input.orderId, input.now]
+      [input.couponId, input.customerPhone, input.now]
     );
     if ((result.rowCount ?? 0) === 0) return false;
 

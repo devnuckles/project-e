@@ -69,7 +69,16 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:4000
+      # apps/web's server-side fetches (home page, product detail page — plain
+      # Server Components, no browser involved) run inside this container, so
+      # they need the api service's docker-network name, not "localhost" (which
+      # inside this container means itself, not the api container). This is
+      # read dynamically at request time (apps/web's api-client.ts was never
+      # given NEXT_PUBLIC_API_URL as a *build* arg, only this runtime env, so
+      # Next never inlined a build-time value here — unlike the client bundle,
+      # which falls back to its own hardcoded "http://localhost:4000" default
+      # and reaches the api service fine via the real browser's port mapping).
+      NEXT_PUBLIC_API_URL: http://api:4000
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/"]
       interval: 10s

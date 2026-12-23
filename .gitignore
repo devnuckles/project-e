@@ -20,6 +20,9 @@ npm-debug.log*
 
 # Test and coverage
 **/coverage
+**/test-results
+**/playwright-report
+**/.last-run.json
 
 # OS and editor
 .DS_Store

@@ -595,7 +595,9 @@ function OrderConfirmation({ order }: { order: OrderResponse }) {
       <section aria-label="Order details" className="flex flex-col gap-4 rounded-md border border-midnight/10 p-5">
         <div>
           <p className="text-xs text-midnight/50">Order number</p>
-          <p className="font-heading text-lg text-midnight">{order.orderNumber}</p>
+          <p data-testid="order-number" className="font-heading text-lg text-midnight">
+            {order.orderNumber}
+          </p>
         </div>
 
         <ul className="flex flex-col divide-y divide-midnight/10 border-y border-midnight/10">
