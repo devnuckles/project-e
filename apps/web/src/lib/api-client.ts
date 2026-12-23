@@ -52,10 +52,12 @@ interface ApiFetchOptions {
   /** Set for the cookie-based endpoints per the API's double-submit CSRF check (/auth/refresh, /auth/logout). */
   withCsrf?: boolean;
   accessToken?: string | null;
+  /** Extra request headers (e.g. checkout's required `Idempotency-Key`) merged in after the ones above. */
+  headers?: Record<string, string>;
 }
 
 export async function apiFetch<T = undefined>(path: string, options: ApiFetchOptions = {}): Promise<T> {
-  const { method = "GET", body, withCsrf = false, accessToken } = options;
+  const { method = "GET", body, withCsrf = false, accessToken, headers: extraHeaders } = options;
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (withCsrf) {
@@ -63,6 +65,7 @@ export async function apiFetch<T = undefined>(path: string, options: ApiFetchOpt
     if (csrfToken) headers[CSRF_HEADER_NAME] = csrfToken;
   }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (extraHeaders) Object.assign(headers, extraHeaders);
 
   let response: Response;
   try {

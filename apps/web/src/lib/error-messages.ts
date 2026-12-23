@@ -14,6 +14,13 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   // get-order-for-tracking.ts: deliberately the same message whether the order
   // number doesn't exist or the phone just doesn't match it (no enumeration).
   ORDER_NOT_FOUND: "We couldn't find an order with that number and phone number. Please double-check both and try again.",
+  // specs/checkout.md — ordering module's checkout.errors.ts.
+  UNSUPPORTED_DELIVERY_ZONE: "We don't deliver to that district/thana yet. Please check your address and try again.",
+  COD_NOT_AVAILABLE: "Cash on delivery isn't available for this area yet.",
+  ADVANCE_PAYMENT_REQUIRED: "This delivery area requires an advance payment online, which isn't available yet. Please choose a different address or contact us.",
+  VARIANT_NOT_PURCHASABLE: "One of the items in your cart is no longer available. Please update your cart and try again.",
+  CONSENT_REQUIRED: "Please accept the terms and return policy to place your order.",
+  SOLD_OUT: "One of the sizes in your cart just sold out. Please update your cart and try again.",
 };
 
 const FALLBACK_MESSAGE = "Something went wrong. Please try again.";

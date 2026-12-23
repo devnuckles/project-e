@@ -70,3 +70,81 @@ export async function fetchOrderForTracking(orderNumber: string, phone: string):
   const params = new URLSearchParams({ phone });
   return apiFetch<OrderResponse>(`/orders/${encodeURIComponent(orderNumber)}?${params.toString()}`);
 }
+
+// --- Checkout (specs/checkout.md) ---------------------------------------
+
+export interface CheckoutLineInput {
+  readonly variantId: string;
+  readonly quantity: number;
+}
+
+export type DeliveryZoneChargeType = "fixed" | "free" | "per_kg";
+
+/** Mirrors apps/api's `DeliveryZone` (ordering/domain/ordering.types.ts) — same JSON-travels-camelCase convention as OrderResponse above. */
+export interface DeliveryZone {
+  readonly id: string;
+  readonly district: string;
+  readonly thana: string;
+  readonly zoneName: string;
+  readonly chargeType: DeliveryZoneChargeType;
+  readonly deliveryChargePoisha: number;
+  readonly perKgBasePoisha: number | null;
+  readonly perKgRatePoisha: number | null;
+  readonly codEnabled: boolean;
+  readonly advanceRequired: boolean;
+}
+
+/** Mirrors `GetCheckoutQuoteResult` (ordering/application/get-checkout-quote.ts). */
+export interface CheckoutQuote {
+  readonly zone: DeliveryZone;
+  readonly chargeType: DeliveryZoneChargeType;
+  readonly deliveryChargePoisha: number;
+  readonly subtotalPoisha: number;
+  readonly coupon: { readonly code: string; readonly discountPoisha: number } | null;
+  readonly couponRejectionReason: string | null;
+}
+
+export interface CheckoutQuoteInput {
+  readonly district: string;
+  readonly thana: string;
+  readonly lines: readonly CheckoutLineInput[];
+  readonly couponCode?: string;
+  readonly phone?: string;
+}
+
+export async function fetchCheckoutQuote(input: CheckoutQuoteInput): Promise<CheckoutQuote> {
+  return apiFetch<CheckoutQuote>("/checkout/quote", { method: "POST", body: input });
+}
+
+export interface PlaceOrderInput {
+  readonly customerName: string;
+  readonly customerPhone: string;
+  readonly addressLine: string;
+  readonly district: string;
+  readonly thana: string;
+  readonly lines: readonly CheckoutLineInput[];
+  readonly paymentMethod: PaymentMethod;
+  readonly consentTermsAccepted: boolean;
+  readonly consentMarketingAccepted?: boolean;
+  readonly couponCode?: string;
+}
+
+/**
+ * POST /checkout/order — requires the `Idempotency-Key` header (specs/checkout.md
+ * #8); the caller generates one key per checkout attempt and reuses it on
+ * retry so a double submit/network retry never creates a second order.
+ * `accessToken` is optional: a signed-in customer's token is forwarded so the
+ * order links to their account, but guest checkout (no token) is the default.
+ */
+export async function placeOrder(
+  input: PlaceOrderInput,
+  idempotencyKey: string,
+  accessToken?: string | null
+): Promise<OrderResponse> {
+  return apiFetch<OrderResponse>("/checkout/order", {
+    method: "POST",
+    body: input,
+    accessToken,
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+}
