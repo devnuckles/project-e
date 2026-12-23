@@ -46,4 +46,41 @@ export const FEATURE_FLAG_REGISTRY: readonly FeatureFlagDefinition[] = [
       "Owner kill-switch for Steadfast (specs/courier-booking.md). Turning this off rejects any new booking that would use Steadfast (an explicit override or a district default) with FEATURE_DISABLED, without touching courier_district_defaults or a redeploy.",
     defaultEnabled: true,
   },
+  {
+    key: "auth.totp_required.owner",
+    label: "Mandatory 2FA — Owner",
+    description:
+      "Require TOTP two-factor setup before an Owner account can log in (specs/auth.md #8a). Off by default — until an Owner turns this on, Owner login works with password alone (TOTP stays available to enroll voluntarily; once enrolled, it's always checked).",
+    defaultEnabled: false,
+  },
+  {
+    key: "auth.totp_required.manager",
+    label: "Mandatory 2FA — Manager",
+    description: "Same as auth.totp_required.owner, for the Manager role.",
+    defaultEnabled: false,
+  },
+  {
+    key: "auth.totp_required.order_desk",
+    label: "Mandatory 2FA — Order desk",
+    description: "Same as auth.totp_required.owner, for the Order desk role.",
+    defaultEnabled: false,
+  },
+  {
+    key: "auth.totp_required.packer",
+    label: "Mandatory 2FA — Packer/dispatcher",
+    description: "Same as auth.totp_required.owner, for the Packer/dispatcher role.",
+    defaultEnabled: false,
+  },
+  {
+    key: "auth.totp_required.support",
+    label: "Mandatory 2FA — Support agent",
+    description: "Same as auth.totp_required.owner, for the Support agent role.",
+    defaultEnabled: false,
+  },
+  {
+    key: "auth.totp_required.content_editor",
+    label: "Mandatory 2FA — Content editor",
+    description: "Same as auth.totp_required.owner, for the Content editor role.",
+    defaultEnabled: false,
+  },
 ];

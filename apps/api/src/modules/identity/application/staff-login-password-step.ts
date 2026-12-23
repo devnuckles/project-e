@@ -1,4 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
+import type { FeatureFlagReader } from "../../feature-flags/domain/ports/feature-flag-reader";
+import { FEATURE_FLAGS_TOKENS } from "../../feature-flags/feature-flags.tokens";
 import { AUDIT_LOG_REPOSITORY } from "../../shared/audit-log.tokens";
 import type { AuditLogRepository } from "../../shared/domain/audit-log.entity";
 import type { RateLimiter } from "../../shared/domain/rate-limiter";
@@ -47,7 +49,8 @@ export class StaffLoginPasswordStep {
     @Inject(AUDIT_LOG_REPOSITORY) private readonly auditLog: AuditLogRepository,
     private readonly issueSession: IssueSession,
     private readonly captchaGate: CaptchaGate,
-    @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig
+    @Inject(IDENTITY_TOKENS.Config) private readonly config: IdentityConfig,
+    @Inject(FEATURE_FLAGS_TOKENS.Reader) private readonly featureFlags: FeatureFlagReader
   ) {}
 
   async execute(input: StaffLoginPasswordStepInput): Promise<StaffLoginPasswordStepResult> {
@@ -101,7 +104,8 @@ export class StaffLoginPasswordStep {
       throw new InvalidCredentialsError();
     }
 
-    if (account.requiresMandatoryTotp() && !account.totpEnabled) {
+    const totpRequired = await this.featureFlags.isEnabled(`auth.totp_required.${account.role}`);
+    if (totpRequired && !account.totpEnabled) {
       return {
         status: "requires_totp_setup",
         pendingLoginToken: this.tokens.signPendingLoginToken({ staffAccountId: account.id }),
@@ -115,7 +119,7 @@ export class StaffLoginPasswordStep {
       };
     }
 
-    // Non-mandatory-2FA role, TOTP never enrolled: session issues immediately.
+    // TOTP not required for this role (or not yet enrolled and the flag is off): session issues immediately.
     const session = await this.issueSession.execute({
       subjectType: "staff",
       subjectId: account.id,

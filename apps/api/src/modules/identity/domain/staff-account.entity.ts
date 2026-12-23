@@ -1,5 +1,4 @@
 import type { StaffRole } from "./identity.types";
-import { ROLES_WITH_MANDATORY_TOTP } from "./identity.types";
 
 export interface StaffAccountProps {
   readonly id: string;
@@ -70,10 +69,6 @@ export class StaffAccount {
 
   get mustReenrollTotp(): boolean {
     return this.props.mustReenrollTotp;
-  }
-
-  requiresMandatoryTotp(): boolean {
-    return ROLES_WITH_MANDATORY_TOTP.includes(this.props.role);
   }
 
   toProps(): StaffAccountProps {

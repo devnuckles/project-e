@@ -4,6 +4,7 @@ import { CaptchaGate } from "./captcha-gate";
 import { CaptchaChallenge } from "../domain/captcha-challenge.entity";
 import { IssueSession } from "./issue-session";
 import { AccountLockedError, InvalidCaptchaError, InvalidCredentialsError } from "../domain/identity.errors";
+import { STAFF_ROLES } from "../domain/identity.types";
 import {
   FakeAuditLogRepository,
   FakeCaptchaChallengeRepository,
@@ -18,9 +19,10 @@ import {
   fakeIdentityConfig,
 } from "./testing/fakes";
 
-// Every test here runs with the captcha flag off (the registry default) unless
-// a test says otherwise — captcha behaviour itself is covered by captcha-gate.test.ts.
-function setup(opts: { captchaEnabled?: boolean } = {}) {
+// Every test here runs with the captcha flag off and every per-role mandatory-2FA
+// flag off (the registry defaults) unless a test says otherwise — captcha behaviour
+// itself is covered by captcha-gate.test.ts.
+function setup(opts: { captchaEnabled?: boolean; totpRequiredRoles?: readonly string[] } = {}) {
   const staffAccounts = new FakeStaffAccountRepository();
   const tokens = new FakeTokenService();
   const issueSession = new IssueSession(new FakeRefreshTokenRepository(), tokens);
@@ -28,11 +30,13 @@ function setup(opts: { captchaEnabled?: boolean } = {}) {
   const rateLimiter = new FakeRateLimiter();
   const captchaChallenges = new FakeCaptchaChallengeRepository();
   const secretHasher = new FakeSecretHasher();
-  const captchaGate = new CaptchaGate(
-    captchaChallenges,
-    secretHasher,
-    new FakeFeatureFlagReader({ "auth.login_captcha": opts.captchaEnabled ?? false })
-  );
+  const featureFlags = new FakeFeatureFlagReader({
+    "auth.login_captcha": opts.captchaEnabled ?? false,
+    ...Object.fromEntries(
+      STAFF_ROLES.map((role) => [`auth.totp_required.${role}`, (opts.totpRequiredRoles ?? []).includes(role)])
+    ),
+  });
+  const captchaGate = new CaptchaGate(captchaChallenges, secretHasher, featureFlags);
   const step = new StaffLoginPasswordStep(
     staffAccounts,
     new FakePasswordHasher(),
@@ -41,9 +45,10 @@ function setup(opts: { captchaEnabled?: boolean } = {}) {
     auditLog,
     issueSession,
     captchaGate,
-    fakeIdentityConfig()
+    fakeIdentityConfig(),
+    featureFlags
   );
-  return { staffAccounts, step, auditLog, rateLimiter, captchaChallenges, secretHasher };
+  return { staffAccounts, step, auditLog, rateLimiter, captchaChallenges, secretHasher, featureFlags };
 }
 
 const now = new Date("2026-01-01T00:00:00Z");
@@ -85,8 +90,8 @@ describe("StaffLoginPasswordStep", () => {
     ).rejects.toThrow(InvalidCredentialsError);
   });
 
-  it("requires TOTP setup for a mandatory-2FA role that has never enrolled", async () => {
-    const { staffAccounts, step } = setup();
+  it("requires TOTP setup for a role with the mandatory-2FA flag on that has never enrolled", async () => {
+    const { staffAccounts, step } = setup({ totpRequiredRoles: ["owner"] });
     staffAccounts.seed(buildStaffAccount({ id: "owner-1", role: "owner", totpEnabled: false }));
     const result = await step.execute({
       identifier: "owner-1@queensexport.example",
@@ -96,6 +101,19 @@ describe("StaffLoginPasswordStep", () => {
       now,
     });
     expect(result.status).toBe("requires_totp_setup");
+  });
+
+  it("issues a session directly for an owner with no TOTP enrolled when auth.totp_required.owner is left at its default (off)", async () => {
+    const { staffAccounts, step } = setup();
+    staffAccounts.seed(buildStaffAccount({ id: "owner-1", role: "owner", totpEnabled: false }));
+    const result = await step.execute({
+      identifier: "owner-1@queensexport.example",
+      password: "correct-password",
+      ip: "1.1.1.1",
+      userAgent: null,
+      now,
+    });
+    expect(result.status).toBe("session_issued");
   });
 
   it("requires a TOTP code when the account already has TOTP enabled", async () => {

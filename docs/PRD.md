@@ -150,7 +150,7 @@ The admin is a private web app, used mostly on a laptop and phone by a small tea
 
 ### Access and security
 
-- **Login:** email or phone with password; two-factor authentication required for the owner and manager.
+- **Login:** email or phone with password; two-factor authentication available to every staff role and can be switched between optional and mandatory per role from Settings (off by default for all roles).
 - **Roles:** the fixed roles from the Users section; custom permissions in R3.
 - **Audit log:** every change to prices, stock, order status, settings and permissions records who, what, when and the before and after values. It cannot be edited.
 - **Sessions (R2):** list and sign out active devices.
@@ -363,7 +363,7 @@ Speed on cheap phones, safe handling of customer data and graceful failure when 
 | Compatibility | Chrome and Samsung Internet on Android (latest three versions), Safari on iOS 16 and later, and the Facebook and Messenger in-app browsers. Admin on desktop Chrome and phone Chrome. |
 | Availability | 99.5% monthly for the storefront. If the payment gateway is down, COD still works. If a courier API is down, bookings queue and retry. The chat shows a fixed fallback message if the AI is down. |
 | Traffic spikes | Handles ten times normal traffic during campaigns and festivals such as Eid and Pohela Boishakh, using caching and queues for order, courier and message jobs. |
-| Security | OWASP ASVS level 2 as the checklist. Two-factor login for owner and manager, role-based access, rate limits on login, OTP and checkout, secrets kept outside the code, encryption in transit and at rest. Card details are entered on the gateway's page and never reach our server. Daily backups with a tested restore. |
+| Security | OWASP ASVS level 2 as the checklist. Two-factor login per staff role, configurable mandatory or optional from Settings (off by default), role-based access, rate limits on login, OTP and checkout, secrets kept outside the code, encryption in transit and at rest. Card details are entered on the gateway's page and never reach our server. Daily backups with a tested restore. |
 | Privacy and data protection | Bangladesh's Personal Data Protection Ordinance 2025 was gazetted on 6 November 2025 with an 18-month compliance window, ending about May 2027. It requires consent that is voluntary, specific, informed and withdrawable. At collection, tell people the purpose, the retention period, who receives the data and how to withdraw. The business is responsible for its processors, so vendor contracts must carry the same duties. Confidential and restricted data must be stored in Bangladesh, so hosting region is decided in the TRD. General fines are 1 to 2% of annual turnover. This is not legal advice; confirm with a Bangladeshi lawyer. ([summary by SCL](https://bd-scl.com/insights/personal-data-protection-ordinance-2025-compliance.html)) |
 | Accessibility | WCAG 2.2 AA basics: text contrast of 4.5 to 1 (orchid pink is not used for text on white), touch targets of at least 44 px, labelled form fields, keyboard use throughout the admin. |
 | Localisation | Bangla and English content fields, correct Bangla font rendering, ৳ prices, Bangladeshi phone and address formats. |

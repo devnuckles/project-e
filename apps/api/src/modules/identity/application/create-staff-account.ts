@@ -21,7 +21,8 @@ export interface CreateStaffAccountInput {
  * (no email/SMS delivery infra for staff onboarding in R1) and relays it out
  * of band. The account starts active, with no TOTP enrolled — first login
  * goes through the same requires_totp_setup flow specs/auth.md already
- * built if the role requires mandatory 2FA (ROLES_WITH_MANDATORY_TOTP).
+ * built if the Owner has turned on the auth.totp_required.<role> flag for
+ * this role.
  *
  * "At least one of email/phone" is enforced by the DTO (mirroring the DB's
  * staff_accounts_identifier_chk) and, as a last line of defense, by the DB
