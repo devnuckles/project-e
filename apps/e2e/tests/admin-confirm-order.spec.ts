@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { authenticator } from "otplib";
+import { randomBangladeshiPhone } from "./helpers/phone";
 
 /**
  * Admin happy path: sign in as the seeded Owner (password + TOTP), find a
@@ -48,7 +49,7 @@ async function placeFreshGuestOrder(request: APIRequestContext, seed: SeedOutput
     headers: { "Idempotency-Key": randomUUID() },
     data: {
       customerName: "Admin Stage2 Test Customer",
-      customerPhone: "+8801812345678",
+      customerPhone: randomBangladeshiPhone(),
       addressLine: "House 9, Road 3, Dhanmondi",
       district: seed.deliveryDistrict,
       thana: seed.deliveryThana,

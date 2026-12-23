@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { randomBangladeshiPhone } from "./helpers/phone";
 
 /**
  * Full guest-checkout happy path against the real local Docker dev stack
@@ -40,7 +41,6 @@ const PRODUCT_PATH = `/products/${PRODUCT_SLUG}`;
 const DELIVERY_DISTRICT = "Dhaka";
 const DELIVERY_THANA = "Dhanmondi";
 const COUPON_CODE = "SEEDWELCOME10";
-const CUSTOMER_PHONE = "+8801712345678";
 
 test("guest places a COD order end to end", async ({ page }) => {
   // Home page loads for real.
@@ -72,7 +72,7 @@ test("guest places a COD order end to end", async ({ page }) => {
   await expect(page).toHaveURL(/\/checkout$/);
 
   await page.getByLabel("Full name").fill("Rex Test Customer");
-  await page.getByLabel("Phone number").fill(CUSTOMER_PHONE);
+  await page.getByLabel("Phone number").fill(randomBangladeshiPhone());
   await page.getByLabel("Full address (house, road, area)").fill("House 12, Road 5, Dhanmondi");
   await page.getByLabel("District").fill(DELIVERY_DISTRICT);
   await page.getByLabel("Thana / area").fill(DELIVERY_THANA);
