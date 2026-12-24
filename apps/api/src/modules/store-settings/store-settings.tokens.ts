@@ -6,4 +6,5 @@ export const STORE_SETTINGS_TOKENS = {
   CredentialEncryption: Symbol("CredentialEncryptionService"),
   MessageTemplateRepository: Symbol("MessageTemplateRepository"),
   MessageTemplateRegistry: Symbol("MessageTemplateRegistry"),
+  TrackingSettingsRepository: Symbol("TrackingSettingsRepository"),
 } as const;

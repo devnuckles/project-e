@@ -7,6 +7,11 @@ import type { MessageChannel, MessageLanguage } from "../../domain/message-templ
 import type { MessageTemplateRepository } from "../../domain/ports/message-template.repository";
 import { DEFAULT_STORE_SETTINGS, type StoreSettingsProps } from "../../domain/store-settings.entity";
 import type { StoreSettingsPatch, StoreSettingsRepository } from "../../domain/ports/store-settings.repository";
+import { DEFAULT_TRACKING_SETTINGS, type TrackingSettingsProps } from "../../domain/tracking-settings.entity";
+import type {
+  TrackingSettingsPatch,
+  TrackingSettingsRepository,
+} from "../../domain/ports/tracking-settings.repository";
 
 const FIXED_NOW = new Date("2026-01-01T00:00:00Z");
 
@@ -27,6 +32,20 @@ export class FakeStoreSettingsRepository implements StoreSettingsRepository {
 
   async upsert(patch: StoreSettingsPatch, updatedBy: string | null): Promise<StoreSettingsProps> {
     const existing = this.row ?? DEFAULT_STORE_SETTINGS;
+    this.row = { ...existing, ...patch, updatedAt: FIXED_NOW, updatedBy };
+    return this.row;
+  }
+}
+
+export class FakeTrackingSettingsRepository implements TrackingSettingsRepository {
+  private row: TrackingSettingsProps | null = null;
+
+  async get(): Promise<TrackingSettingsProps | null> {
+    return this.row;
+  }
+
+  async upsert(patch: TrackingSettingsPatch, updatedBy: string | null): Promise<TrackingSettingsProps> {
+    const existing = this.row ?? DEFAULT_TRACKING_SETTINGS;
     this.row = { ...existing, ...patch, updatedAt: FIXED_NOW, updatedBy };
     return this.row;
   }

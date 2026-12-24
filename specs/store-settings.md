@@ -1,19 +1,20 @@
-# Spec: Store settings (store & legal, payment/courier credentials, message templates)
-PRD reference: docs/PRD.md "Settings" (R1) — Store and legal; Payments and couriers (credential entry only); Message templates. "Delivery zones and charges" (same PRD section) is a separate, already-in-flight piece of work and is explicitly out of scope here.
+# Spec: Store settings (store & legal, payment/courier credentials, message templates, tracking)
+PRD reference: docs/PRD.md "Settings" (R1) — Store and legal; Payments and couriers (credential entry only); Message templates; Tracking (Meta Pixel and Conversions API, Google Analytics). "Delivery zones and charges" (same PRD section) is a separate, already-in-flight piece of work and is explicitly out of scope here.
 Status: draft
 
 ## Goal (one sentence)
-Give the Owner (and, for the two lower-sensitivity areas, the Manager) a single place in the admin panel to maintain the store's legal/contact facts, enter real payment-gateway/SMS/courier credentials safely, and author the SMS/WhatsApp/email templates the storefront will eventually send.
+Give the Owner (and, for the lower-sensitivity areas, the Manager) a single place in the admin panel to maintain the store's legal/contact facts, enter real payment-gateway/SMS/courier credentials safely, author the SMS/WhatsApp/email templates the storefront will eventually send, and record the analytics ids the storefront will eventually load.
 
-## Why one module, three controllers
-Built as one bounded context, `apps/api/src/modules/store-settings/`, with three controllers rather than three modules — mirrors `CourierModule`'s own precedent of splitting `CourierAdminController` (booking) from `CourierDistrictDefaultsController` (a Settings surface) inside one module when the sub-areas share a domain but differ in who may call them. The three areas here (store/legal, credentials, templates) share no code and don't depend on each other, so nothing is lost by keeping them in one module; splitting into separate modules would only add boilerplate (three `.module.ts` files, three token files) for no isolation benefit, since none of them is a reusable port another bounded context needs to import.
+## Why one module, four controllers
+Built as one bounded context, `apps/api/src/modules/store-settings/`, with four controllers rather than four modules — mirrors `CourierModule`'s own precedent of splitting `CourierAdminController` (booking) from `CourierDistrictDefaultsController` (a Settings surface) inside one module when the sub-areas share a domain but differ in who may call them. The four areas here (store/legal, credentials, templates, tracking) share no code and don't depend on each other, so nothing is lost by keeping them in one module; splitting into separate modules would only add boilerplate (four `.module.ts` files, four token files) for no isolation benefit, since none of them is a reusable port another bounded context needs to import.
 
 ## Users and permissions
-PRD's permissions table has one blanket row — "Settings, payments and staff: Owner Full, Manager/everyone else –" — but its own prose for the Settings section singles out only "Payments and couriers" as "(owner only)", and the existing `courier-district-defaults.controller.ts` precedent already establishes that a Settings sub-area with its own more specific PRD permission row (there: "Courier booking and labels", Full/Full) overrides the blanket Settings row rather than being blocked by it. Store/legal and message templates have no such specific row of their own, so this spec follows the PRD's own explicit distinction instead: only "Payments and couriers" credentials carry the "(owner only)" parenthetical; the other two areas are treated like every other non-financial admin surface (Owner/Manager Full), consistent with how Manager has Full access almost everywhere else in the permissions table.
+PRD's permissions table has one blanket row — "Settings, payments and staff: Owner Full, Manager/everyone else –" — but its own prose for the Settings section singles out only "Payments and couriers" as "(owner only)", and the existing `courier-district-defaults.controller.ts` precedent already establishes that a Settings sub-area with its own more specific PRD permission row (there: "Courier booking and labels", Full/Full) overrides the blanket Settings row rather than being blocked by it. Store/legal, message templates and tracking have no such specific row of their own, so this spec follows the PRD's own explicit distinction instead: only "Payments and couriers" credentials carry the "(owner only)" parenthetical; the other areas are treated like every other non-financial admin surface (Owner/Manager Full), consistent with how Manager has Full access almost everywhere else in the permissions table.
 
 - **Store and legal** (`/admin/settings/store`): Owner, Manager — view and edit.
 - **Payments and couriers credentials** (`/admin/settings/payment-credentials`): **Owner only** — matches the PRD's explicit parenthetical and the `specs/feature-flags.md` precedent for this exact PRD line.
 - **Message templates** (`/admin/settings/message-templates`): Owner, Manager — view and edit.
+- **Tracking** (`/admin/settings/tracking`): Owner, Manager — view and edit. Not credential-like (no secret an attacker could misuse), so it sits at the same level as store/legal, not Payments' Owner-only level.
 - No role decodes a JWT client-side to decide what to show — every admin screen calls its gate endpoint and treats a 403 as "no access" (same precedent as `feature-flags/page.tsx` and `settings/couriers/page.tsx`).
 
 ## Behaviour (numbered, testable)
@@ -41,6 +42,11 @@ PRD's permissions table has one blanket row — "Settings, payments and staff: O
 16. Every save is audit logged with before/after of `{ body, active }`.
 17. Nothing in this pass reads these templates from the actual SMS-sending code path — that remains `LoggingSmsGateway`/future WhatsApp/email senders' own follow-up work.
 
+### 4. Tracking
+18. A single settings row always exists conceptually, same "always-readable, sparse until touched" shape as store/legal (#1): `GET /admin/settings/tracking` returns `metaPixelId: null, ga4MeasurementId: null, trackingEnabled: false` before anything is ever saved.
+19. `PATCH /admin/settings/tracking` partially updates `metaPixelId`, `ga4MeasurementId`, `trackingEnabled` — plain ids, not secrets, so no encryption (unlike payment credentials). Every save is audit logged with before/after of the changed fields.
+20. **Deliberately not built in this pass**: the Meta Conversions API needs a server-side access token, which *is* a secret and belongs in the encrypted `payment_credentials`-style store, not this plain-fields table — left as a named follow-up, not silently dropped. Also not built: actually loading the Pixel/GA4 scripts into `apps/web`, and gating that load on visitor consent — `apps/web` has no cookie-consent UI yet for that gate to check, so wiring the scripts in now would mean firing tracking with no real consent mechanism behind it, which the PRD's own business rules forbid ("Tracking respects each visitor's consent choice").
+
 ## Data and API (tables, endpoints, events)
 
 **`store_settings`** — singleton row (`singleton boolean primary key default true check (singleton)` guarantees exactly zero or one row): `store_name`, `logo_url`, `trade_licence_number`, `business_id`, `contact_phone`, `contact_email`, `contact_address`, `policy_terms_bn`, `policy_terms_en`, `policy_privacy_bn`, `policy_privacy_en`, `policy_return_exchange_bn`, `policy_return_exchange_en` (all nullable text except `store_name`, default `''`), `updated_at`, `updated_by`.
@@ -49,7 +55,9 @@ PRD's permissions table has one blanket row — "Settings, payments and staff: O
 
 **`message_templates`**: `key`, `channel` (`CHECK ... IN ('sms','whatsapp','email')`), `language` (`CHECK ... IN ('bn','en')`), primary key `(key, channel, language)`, `body` (text, not null default `''`), `active` (boolean, not null default `false`), `updated_at`, `updated_by`.
 
-All three mutated in place by design (no `REVOKE UPDATE/DELETE`) — same as `feature_flags`/`courier_district_defaults`, unlike the append-only `audit_log`/`stock_ledger`.
+**`tracking_settings`** — singleton row (same guard idiom as `store_settings`): `meta_pixel_id`, `ga4_measurement_id` (both nullable text), `tracking_enabled` (boolean, not null default `false`), `updated_at`, `updated_by`.
+
+All four mutated in place by design (no `REVOKE UPDATE/DELETE`) — same as `feature_flags`/`courier_district_defaults`, unlike the append-only `audit_log`/`stock_ledger`.
 
 | Method & path | Purpose | Auth |
 | --- | --- | --- |
@@ -61,6 +69,8 @@ All three mutated in place by design (no `REVOKE UPDATE/DELETE`) — same as `fe
 | `DELETE /admin/settings/payment-credentials/:key` | Clear a credential | Owner only |
 | `GET /admin/settings/message-templates` | List every registry key × channel × language combination | Owner, Manager |
 | `PUT /admin/settings/message-templates/:key/:channel/:language` | Save a template's body/active state | Owner, Manager |
+| `GET /admin/settings/tracking` | Read tracking ids/toggle | Owner, Manager |
+| `PATCH /admin/settings/tracking` | Partial update of tracking ids/toggle | Owner, Manager |
 
 **Events:** none new beyond the existing generic audit-log entries (`store_settings.updated`, `store_settings.logo_updated`, `store_settings.credential_set`, `store_settings.credential_cleared`, `store_settings.message_template_set`).
 
@@ -90,7 +100,9 @@ All three mutated in place by design (no `REVOKE UPDATE/DELETE`) — same as `fe
 - [ ] Setting/clearing an unregistered credential key 404s.
 - [ ] Owner and Manager can read and edit message templates; a third role gets 403.
 - [ ] Saving a template for a channel not allowed for that key 404s.
-- [ ] Every write across all three areas is audit logged; a credential's audit entry never contains its value.
+- [ ] Every write across all four areas is audit logged; a credential's audit entry never contains its value.
+- [ ] `GET /admin/settings/tracking` with nothing ever saved → defaults (both ids null, `trackingEnabled: false`), 200.
+- [ ] Non-Owner/Manager role calling any tracking route → 403.
 
 ## Test cases
 1. `GET /admin/settings/store` with nothing ever saved → defaults, 200.
@@ -109,12 +121,15 @@ All three mutated in place by design (no `REVOKE UPDATE/DELETE`) — same as `fe
 14. `PUT .../message-templates/:key/:channel/:language` saves body/active; reflected on next `GET`; audit logged.
 15. Non-Owner/Manager role calling any message-template route → 403.
 16. AES-256-GCM round-trip: encrypting then decrypting a value returns the original plaintext; a tampered ciphertext/auth tag fails to decrypt.
+17. `GET /admin/settings/tracking` with nothing ever saved → defaults, 200.
+18. `PATCH /admin/settings/tracking` updates only the given fields, leaves others untouched; audit log records before/after.
 
 ## Out of scope
 - Delivery zones and charges (separate, already-in-flight work — explicitly excluded per this task's brief).
 - Wiring stored credentials into `UnverifiedPaymentGateway`, `LoggingSmsGateway`, `LoggingPathaoGateway`, `LoggingSteadfastGateway` — follow-up work once real vendor accounts exist.
 - Wiring message templates into any actual SMS/WhatsApp/email send path — same follow-up as above.
 - Authoring/serving public policy pages in `apps/web` (terms/privacy/return pages as customer-facing content) — this spec only stores the legal *text* an Owner/Manager can edit; if/when a separate pages/CMS feature ships, it can read these same columns instead of duplicating authoring.
+- Meta Conversions API server-side token storage (needs the encrypted-credential pattern, not this plain-fields table), actually injecting Pixel/GA4 scripts into `apps/web`, and consent-gating that injection — see #20.
 - Tracking (Meta Pixel/Conversions API, Google Analytics) — a different PRD Settings bullet, not part of this build.
 - Multiple logo variants (favicon, social-share image) — one logo URL only, matching the PRD's single "logo" bullet.
 - Credential rotation history, expiry reminders, or per-provider test/"verify connection" buttons.

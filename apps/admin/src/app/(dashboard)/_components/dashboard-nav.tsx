@@ -25,6 +25,7 @@ const LINKS = [
   { href: "/settings/coupons", label: "Coupons" },
   { href: "/settings/payments", label: "Payments" },
   { href: "/settings/message-templates", label: "Message templates" },
+  { href: "/settings/tracking", label: "Tracking" },
   { href: "/releases", label: "Release notes" },
   { href: "/feature-flags", label: "Feature flags" },
   { href: "/settings/password", label: "Change password" },

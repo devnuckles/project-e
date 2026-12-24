@@ -552,6 +552,31 @@ export function setFeatureFlag(accessToken: string, key: string, enabled: boolea
   return put<void>(`/admin/feature-flags/${encodeURIComponent(key)}`, { enabled }, authHeader(accessToken));
 }
 
+// --- Tracking settings (PRD "Settings → Tracking (R1)") — Owner/Manager,
+// Meta Pixel id + GA4 measurement id + an enabled toggle. The Conversions
+// API access token is a secret and deferred to the encrypted
+// payment-credentials-style store, not covered here.
+export type TrackingSettings = {
+  metaPixelId: string | null;
+  ga4MeasurementId: string | null;
+  trackingEnabled: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+export type UpdateTrackingSettingsInput = Partial<Omit<TrackingSettings, "updatedAt" | "updatedBy">>;
+
+export function getTrackingSettings(accessToken: string): Promise<TrackingSettings> {
+  return get<TrackingSettings>("/admin/settings/tracking", authHeader(accessToken));
+}
+
+export function updateTrackingSettings(
+  accessToken: string,
+  input: UpdateTrackingSettingsInput
+): Promise<TrackingSettings> {
+  return patch<TrackingSettings>("/admin/settings/tracking", input, authHeader(accessToken));
+}
+
 // --- Phone blocklist (PRD "Customers → Blocklist (R1)") — Owner/Manager/Order
 // desk can view and change, Support can view only, same role split as the
 // orders admin screen's VIEW_ROLES/ACTION_ROLES.
