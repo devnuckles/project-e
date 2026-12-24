@@ -92,6 +92,11 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   banners: {
     NOT_FOUND: "That banner couldn't be found — it may have been removed already.",
   },
+  blocklist: {
+    CONFLICT: "That phone number is already blocklisted.",
+    NOT_FOUND: "That phone number isn't blocklisted — it may have already been removed.",
+    VALIDATION: "Enter a valid Bangladeshi phone number and a reason.",
+  },
 };
 
 export function copyForErrorCode(code: string | undefined, context?: keyof typeof CONTEXT_ERROR_COPY): string {

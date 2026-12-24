@@ -552,6 +552,29 @@ export function setFeatureFlag(accessToken: string, key: string, enabled: boolea
   return put<void>(`/admin/feature-flags/${encodeURIComponent(key)}`, { enabled }, authHeader(accessToken));
 }
 
+// --- Phone blocklist (PRD "Customers → Blocklist (R1)") — Owner/Manager/Order
+// desk can view and change, Support can view only, same role split as the
+// orders admin screen's VIEW_ROLES/ACTION_ROLES.
+export type BlocklistedPhone = {
+  id: string;
+  phone: string;
+  reason: string;
+  createdBy: string;
+  createdAt: string;
+};
+
+export function listBlocklistedPhones(accessToken: string): Promise<BlocklistedPhone[]> {
+  return get<BlocklistedPhone[]>("/admin/blocklist", authHeader(accessToken));
+}
+
+export function addBlocklistedPhone(accessToken: string, phone: string, reason: string): Promise<BlocklistedPhone> {
+  return post<BlocklistedPhone>("/admin/blocklist", { phone, reason }, authHeader(accessToken));
+}
+
+export function removeBlocklistedPhone(accessToken: string, phone: string): Promise<void> {
+  return del<void>(`/admin/blocklist/${encodeURIComponent(phone)}`, authHeader(accessToken));
+}
+
 // --- Courier booking (specs/courier-booking.md) — Owner/Manager/Packer can
 // book, bulk-book and download labels; Order desk can additionally trigger
 // a refresh (view-only otherwise). ordering.types.ts-style redeclare: these

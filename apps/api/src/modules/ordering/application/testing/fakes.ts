@@ -305,7 +305,7 @@ export class FakeShippingSettingsRepository implements ShippingSettingsRepositor
   }
 }
 
-/** Always returns false — same stand-in role as NeverBlockedPhoneBlocklist, controllable for tests that need a blocked phone. */
+/** In-memory double for PlaceOrder's tests — controllable for tests that need a blocked phone, unlike the real CustomersBackedPhoneBlocklist. */
 export class FakePhoneBlocklist implements PhoneBlocklist {
   private readonly blocked = new Set<string>();
 

@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import type { Pool } from "pg";
 import { CatalogModule } from "../catalog/catalog.module";
 import { CouponsModule } from "../coupons/coupons.module";
+import { CustomersModule } from "../customers/customers.module";
 import { FeatureFlagsModule } from "../feature-flags/feature-flags.module";
 import { IdentityModule } from "../identity/identity.module";
 import { InventoryModule } from "../inventory/inventory.module";
@@ -25,7 +26,7 @@ import { PlaceOrder } from "./application/place-order";
 import { ProcessPaymentWebhook } from "./application/process-payment-webhook";
 import { UpdateShippingSettings } from "./application/update-shipping-settings";
 import { UpsertDeliveryZone } from "./application/upsert-delivery-zone";
-import { NeverBlockedPhoneBlocklist } from "./infrastructure/never-blocked-phone-blocklist";
+import { CustomersBackedPhoneBlocklist } from "./infrastructure/customers-backed-phone-blocklist";
 import { PgDeliveryZoneRepository } from "./infrastructure/pg-delivery-zone.repository";
 import { PgOrderRepository } from "./infrastructure/pg-order.repository";
 import { PgOrderingUnitOfWork } from "./infrastructure/pg-ordering-unit-of-work";
@@ -92,11 +93,12 @@ const orderRepositoryProvider: Provider = {
  * (GetVariantForOrder — price/identity/status are always recomputed
  * server-side, never trusted from the client).
  *
- * `PhoneBlocklist` and `PaymentGateway` are deliberate stand-ins (see their
- * adapters' docblocks) — swapping in a real blocklist store or a real
- * SSLCommerz integration later is a one-line change in this provider list,
- * same pattern Identity used for `LoggingSmsGateway` and Catalog for
- * `LoggingMediaStorage`.
+ * `PhoneBlocklist` is now Customers-backed (CustomersModule ships in the
+ * same release as this wiring) via `CustomersBackedPhoneBlocklist`.
+ * `PaymentGateway` is still a deliberate stand-in (see its adapter's
+ * docblock) — swapping in a real SSLCommerz integration later is a one-line
+ * change in this provider list, same pattern Identity used for
+ * `LoggingSmsGateway` and Catalog for `LoggingMediaStorage`.
  *
  * `PlaceOrder`/`ConfirmOrder`/`CancelOrder`/`ConfirmationTimeoutWorker` stay
  * exported too, in case a future bounded context (e.g. the AI sales agent)
@@ -113,7 +115,15 @@ const orderRepositoryProvider: Provider = {
  * booking.
  */
 @Module({
-  imports: [InventoryModule, CatalogModule, IdentityModule, FeatureFlagsModule, CouponsModule, StoreSettingsModule],
+  imports: [
+    InventoryModule,
+    CatalogModule,
+    IdentityModule,
+    FeatureFlagsModule,
+    CouponsModule,
+    StoreSettingsModule,
+    CustomersModule,
+  ],
   controllers: [
     CheckoutController,
     OrdersController,
@@ -128,7 +138,7 @@ const orderRepositoryProvider: Provider = {
     { provide: ORDERING_TOKENS.DeliveryZoneRepository, useClass: PgDeliveryZoneRepository },
     { provide: ORDERING_TOKENS.ShippingSettingsRepository, useClass: PgShippingSettingsRepository },
     { provide: ORDERING_TOKENS.OrderingUnitOfWork, useClass: PgOrderingUnitOfWork },
-    { provide: ORDERING_TOKENS.PhoneBlocklist, useClass: NeverBlockedPhoneBlocklist },
+    { provide: ORDERING_TOKENS.PhoneBlocklist, useClass: CustomersBackedPhoneBlocklist },
     { provide: ORDERING_TOKENS.PaymentGateway, useClass: UnverifiedPaymentGateway },
     NotifyOrderEvent,
     PlaceOrder,

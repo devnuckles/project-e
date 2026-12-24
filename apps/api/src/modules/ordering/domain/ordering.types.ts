@@ -32,7 +32,7 @@ export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const PAYMENT_STATUSES = ["unpaid", "advance_paid", "paid", "failed"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-/** specs/checkout.md #10/#24. Blocklist lookup itself belongs to a future Customers feature — see NeverBlockedPhoneBlocklist. */
+/** specs/checkout.md #10/#24. Blocklist lookup itself belongs to the Customers bounded context — see CustomersBackedPhoneBlocklist. */
 export const RISK_FLAGS = [
   "duplicate_order",
   "blocklisted_phone",

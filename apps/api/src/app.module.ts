@@ -7,6 +7,7 @@ import { SharedModule } from "./modules/shared/shared.module";
 import { HealthModule } from "./modules/health/health.module";
 import { IdentityModule } from "./modules/identity/identity.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
+import { CustomersModule } from "./modules/customers/customers.module";
 import { InventoryModule } from "./modules/inventory/inventory.module";
 import { OrderingModule } from "./modules/ordering/ordering.module";
 import { ReleasesModule } from "./modules/releases/releases.module";
@@ -24,6 +25,7 @@ import { ContentModule } from "./modules/content/content.module";
     HealthModule,
     IdentityModule,
     CatalogModule,
+    CustomersModule,
     InventoryModule,
     OrderingModule,
     ReleasesModule,
