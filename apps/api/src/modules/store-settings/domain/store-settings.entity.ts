@@ -1,3 +1,5 @@
+import { DEFAULT_STOREFRONT_THEME, type StorefrontThemeKey } from "./storefront-theme-registry";
+
 export interface StoreSettingsProps {
   readonly storeName: string;
   readonly logoUrl: string | null;
@@ -14,6 +16,7 @@ export interface StoreSettingsProps {
   readonly policyReturnExchangeEn: string | null;
   readonly whatsappNumber: string | null;
   readonly facebookPageUsername: string | null;
+  readonly storefrontTheme: StorefrontThemeKey;
   readonly updatedAt: Date | null;
   readonly updatedBy: string | null;
 }
@@ -35,6 +38,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsProps = {
   policyReturnExchangeEn: null,
   whatsappNumber: null,
   facebookPageUsername: null,
+  storefrontTheme: DEFAULT_STOREFRONT_THEME,
   updatedAt: null,
   updatedBy: null,
 };

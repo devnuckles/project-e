@@ -4,6 +4,7 @@ export interface PublicStoreSettings {
   readonly storeName: string;
   readonly whatsappNumber: string | null;
   readonly facebookPageUsername: string | null;
+  readonly storefrontTheme: string;
 }
 
 /** specs/social-order-buttons.md #1 — no auth required, same as fetchProductBySlug. */

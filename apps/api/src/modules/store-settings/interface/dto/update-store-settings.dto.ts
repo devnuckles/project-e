@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { IsOptional, IsString } from "class-validator";
+import { IsIn, IsOptional, IsString } from "class-validator";
+import { STOREFRONT_THEME_KEYS, type StorefrontThemeKey } from "../../domain/storefront-theme-registry";
 
 /** specs/store-settings.md #2 — PATCH, every field optional (partial update). */
 export class UpdateStoreSettingsDto {
@@ -17,4 +18,8 @@ export class UpdateStoreSettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsString() policyReturnExchangeEn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() whatsappNumber?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() facebookPageUsername?: string;
+  @ApiPropertyOptional({ enum: STOREFRONT_THEME_KEYS })
+  @IsOptional()
+  @IsIn(STOREFRONT_THEME_KEYS)
+  storefrontTheme?: StorefrontThemeKey;
 }

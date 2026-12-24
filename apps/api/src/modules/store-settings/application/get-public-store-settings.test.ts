@@ -9,7 +9,12 @@ describe("GetPublicStoreSettings", () => {
 
     const result = await useCase.execute();
 
-    expect(result).toEqual({ storeName: "", whatsappNumber: null, facebookPageUsername: null });
+    expect(result).toEqual({
+      storeName: "",
+      whatsappNumber: null,
+      facebookPageUsername: null,
+      storefrontTheme: "queens-classic",
+    });
   });
 
   it("never leaks contact email/address or policy texts, only the projected fields", async () => {
@@ -33,6 +38,7 @@ describe("GetPublicStoreSettings", () => {
       storeName: "Queen's Export",
       whatsappNumber: "+8801711223344",
       facebookPageUsername: "queensexportbd",
+      storefrontTheme: "queens-classic",
     });
     const serialized = JSON.stringify(result);
     expect(serialized).not.toContain("owner@queensexport.local");

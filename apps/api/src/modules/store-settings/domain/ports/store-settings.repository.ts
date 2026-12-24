@@ -1,4 +1,5 @@
 import type { StoreSettingsProps } from "../store-settings.entity";
+import type { StorefrontThemeKey } from "../storefront-theme-registry";
 
 export interface StoreSettingsPatch {
   readonly storeName?: string;
@@ -16,6 +17,7 @@ export interface StoreSettingsPatch {
   readonly policyReturnExchangeEn?: string | null;
   readonly whatsappNumber?: string | null;
   readonly facebookPageUsername?: string | null;
+  readonly storefrontTheme?: StorefrontThemeKey;
 }
 
 export interface StoreSettingsRepository {

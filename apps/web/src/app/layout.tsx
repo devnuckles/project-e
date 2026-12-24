@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { jakarta, hindSiliguri, inter } from "./fonts";
+import { getStorefrontTheme } from "@/lib/storefront-theme";
 import { SessionProvider } from "@/context/session-context";
 import { CartProvider } from "@/context/cart-context";
 import { Analytics } from "@/components/analytics";
@@ -34,13 +35,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const theme = await getStorefrontTheme();
   return (
     <html
       lang="en"
-      data-theme="queens-classic"
+      data-theme={theme}
       className={`${jakarta.variable} ${hindSiliguri.variable} ${inter.variable}`}
     >
       <body className="bg-background font-sans text-foreground antialiased">
