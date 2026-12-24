@@ -1,6 +1,7 @@
 // Small shared presentational pieces for the login/enrollment steps, kept
 // local to this route — not generic enough (or needed elsewhere) to justify
 // a shared UI package yet.
+import Image from "next/image";
 import type { InputHTMLAttributes } from "react";
 
 export function Field({
@@ -10,14 +11,14 @@ export function Field({
 }: { label: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="flex flex-col gap-1.5 text-left">
-      <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">{label}</span>
+      <span className="text-sm font-medium text-foreground">{label}</span>
       <input
         {...inputProps}
         aria-invalid={error ? true : undefined}
-        className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-[44px] rounded-lg border border-input bg-card px-3.5 py-2.5 text-base shadow-sm text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
       />
       {error ? (
-        <span className="text-xs text-danger" role="alert">
+        <span className="text-xs text-destructive" role="alert">
           {error}
         </span>
       ) : null}
@@ -34,7 +35,7 @@ export function PrimaryButton({
     <button
       {...rest}
       disabled={rest.disabled || pending}
-      className="min-h-[44px] rounded-lg bg-deep-orchid px-6 py-3 font-heading text-sm tracking-wide text-white transition hover:bg-deep-orchid/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-[44px] w-full rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? "Please wait…" : children}
     </button>
@@ -48,7 +49,7 @@ export function GhostButton({
   return (
     <button
       {...rest}
-      className="min-h-[36px] rounded-md border border-midnight/20 px-3 py-1.5 text-xs font-heading tracking-wide text-midnight transition hover:border-deep-orchid hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-[40px] rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground shadow-sm transition hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </button>
@@ -79,12 +80,12 @@ export function CaptchaField({
 }) {
   return (
     <label className="flex flex-col gap-1.5 text-left">
-      <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">Enter the 4 digits shown</span>
+      <span className="text-sm font-medium text-foreground">Enter the 4 digits shown</span>
       <div className="flex items-center gap-3">
         <div
           aria-hidden
-          className="select-none rounded-lg border border-midnight/15 bg-petal px-4 py-2 font-mono text-xl font-bold tracking-[0.4em] text-midnight"
-          style={{ backgroundImage: "repeating-linear-gradient(45deg, rgba(30,11,54,0.06) 0 2px, transparent 2px 8px)" }}
+          className="select-none rounded-lg border border-border bg-muted px-4 py-2 font-mono text-xl font-bold tracking-[0.4em] text-foreground"
+          style={{ backgroundImage: "repeating-linear-gradient(45deg, rgb(var(--foreground) / 0.06) 0 2px, transparent 2px 8px)" }}
         >
           {digits}
         </div>
@@ -92,7 +93,7 @@ export function CaptchaField({
           type="button"
           onClick={onRefresh}
           disabled={disabled}
-          className="min-h-[44px] px-2 text-sm text-deep-orchid underline-offset-2 hover:underline disabled:opacity-50"
+          className="min-h-[44px] px-2 text-sm font-medium text-foreground underline underline-offset-2 hover:text-primary disabled:opacity-50"
         >
           New code
         </button>
@@ -108,10 +109,10 @@ export function CaptchaField({
         onChange={(event) => onAnswerChange(event.target.value.replace(/[^0-9]/g, ""))}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
-        className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base tracking-[0.3em] text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-[44px] rounded-lg border border-input bg-card px-3.5 py-2.5 text-base shadow-sm tracking-[0.3em] text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50"
       />
       {error ? (
-        <span className="text-xs text-danger" role="alert">
+        <span className="text-xs text-destructive" role="alert">
           {error}
         </span>
       ) : null}
@@ -121,7 +122,7 @@ export function CaptchaField({
 
 export function ErrorBanner({ message }: { message: string }) {
   return (
-    <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
+    <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
       {message}
     </p>
   );
@@ -129,7 +130,7 @@ export function ErrorBanner({ message }: { message: string }) {
 
 export function InfoBanner({ message }: { message: string }) {
   return (
-    <p className="rounded-lg border-l-4 border-violet bg-petal px-4 py-3 text-left text-sm text-midnight">
+    <p className="rounded-lg border border-border bg-muted px-4 py-3 text-left text-sm text-foreground">
       {message}
     </p>
   );
@@ -137,8 +138,10 @@ export function InfoBanner({ message }: { message: string }) {
 
 export function LoginShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-midnight px-4 py-10 sm:px-6">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm sm:p-8">{children}</div>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10 sm:px-6">
+      <Image src="/brand/logo-header-color.svg" alt="Queen's Export" width={168} height={48} priority className="mb-8 h-auto w-[168px]" />
+      <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm sm:p-8">{children}</div>
+      <p className="mt-6 text-center text-xs text-muted-foreground">Staff only. Every sign-in is logged.</p>
     </main>
   );
 }

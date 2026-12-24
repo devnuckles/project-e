@@ -98,15 +98,15 @@ export default function TrackingSettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Tracking"
-        subtitle="Meta Pixel and Google Analytics 4 ids for the storefront. The server-side Conversions API access token is set under Settings → Payments, couriers & marketing credentials (Owner only)."
+        subtitle="Meta Pixel and Google Analytics 4 IDs for the storefront."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading tracking settings…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner or Manager access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner or Manager access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Tracking settings are limited to Owner and Manager accounts. Ask one of them if you need access.
           </p>
         </div>
@@ -125,7 +125,7 @@ export default function TrackingSettingsPage() {
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
           {saveError ? <ErrorBanner message={saveError} /> : null}
           {saved ? (
-            <p role="status" className="rounded-lg border-l-4 border-violet bg-petal px-4 py-3 text-sm text-midnight">
+            <p role="status" className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground">
               Saved.
             </p>
           ) : null}

@@ -927,9 +927,17 @@ export type StoreSettings = {
   policyReturnExchangeEn: string | null;
   whatsappNumber: string | null;
   facebookPageUsername: string | null;
+  storefrontTheme: StorefrontThemeKey;
   updatedAt: string | null;
   updatedBy: string | null;
 };
+
+// Must match STOREFRONT_THEME_KEYS in apps/api's store-settings registry.
+export type StorefrontThemeKey = "queens-classic" | "clean-neutral" | "eid-festive";
+
+export function updateStorefrontTheme(accessToken: string, storefrontTheme: StorefrontThemeKey): Promise<StoreSettings> {
+  return patch<StoreSettings>("/admin/settings/store", { storefrontTheme }, authHeader(accessToken));
+}
 
 export type UpdateStoreSettingsInput = Partial<
   Omit<StoreSettings, "logoUrl" | "updatedAt" | "updatedBy">

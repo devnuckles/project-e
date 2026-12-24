@@ -104,23 +104,23 @@ export default function StaffListPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-2xl text-midnight">Staff accounts</h1>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">Staff accounts</h1>
         {state.status === "ready" ? (
           <Link
             href="/staff/new"
-            className="inline-flex min-h-[44px] items-center rounded-lg bg-deep-orchid px-6 py-3 font-heading text-sm tracking-wide text-white transition hover:bg-deep-orchid/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Add staff account
           </Link>
         ) : null}
       </div>
 
-      {state.status === "loading" ? <p className="text-sm text-midnight/70">Loading staff accounts…</p> : null}
+      {state.status === "loading" ? <p className="text-sm text-muted-foreground">Loading staff accounts…</p> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Staff management is limited to Owner-role accounts. Ask an Owner if you need access.
           </p>
         </div>
@@ -137,10 +137,10 @@ export default function StaffListPage() {
 
       {state.status === "ready" ? (
         state.accounts.length === 0 ? (
-          <p className="text-sm text-midnight/70">No staff accounts yet.</p>
+          <p className="text-sm text-muted-foreground">No staff accounts yet.</p>
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="hidden text-xs font-heading uppercase tracking-wide text-midnight/50 sm:grid sm:grid-cols-[1.4fr_1fr_0.8fr_1fr_0.9fr_auto] sm:gap-3 sm:px-4">
+            <div className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:grid sm:grid-cols-[1.4fr_1fr_0.8fr_1fr_0.9fr_auto] sm:gap-3 sm:px-4">
               <span>Account</span>
               <span>Role</span>
               <span>Status</span>
@@ -185,6 +185,7 @@ export default function StaffListPage() {
         error={dialogError}
         onConfirm={handleConfirm}
         onClose={closeDialog}
+        destructive
       />
     </div>
   );

@@ -66,14 +66,14 @@ export default function NewStaffAccountPage() {
   }
 
   if (state.status === "loading") {
-    return <p className="text-sm text-midnight/70">Checking access…</p>;
+    return <p className="text-sm text-muted-foreground">Checking access…</p>;
   }
 
   if (state.status === "forbidden") {
     return (
-      <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-        <p className="font-heading text-sm text-midnight">Owner access only</p>
-        <p className="mt-1 text-sm text-midnight/70">
+      <div className="rounded-xl border border-border bg-card p-6">
+        <p className="text-sm font-semibold text-foreground">Owner access only</p>
+        <p className="mt-1 text-sm text-muted-foreground">
           Staff management is limited to Owner-role accounts. Ask an Owner if you need access.
         </p>
       </div>
@@ -88,17 +88,17 @@ export default function NewStaffAccountPage() {
     return (
       <Panel>
         <div className="flex flex-col gap-4">
-          <h1 className="font-heading text-xl text-midnight">Account created</h1>
+          <h1 className="font-heading text-xl font-semibold text-foreground">Account created</h1>
           <InfoBanner
             message={`Share this temporary password with ${created.label} directly (there's no automatic delivery) — they should change it on first login from Change password.`}
           />
-          <p className="rounded-lg bg-petal px-4 py-3 font-mono text-sm tracking-wide text-midnight">
+          <p className="rounded-lg bg-muted px-4 py-3 font-mono text-sm tracking-wide text-foreground">
             {created.password}
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
               href="/staff"
-              className="inline-flex min-h-[44px] items-center rounded-lg bg-deep-orchid px-6 py-3 font-heading text-sm tracking-wide text-white transition hover:bg-deep-orchid/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               Back to staff list
             </Link>
@@ -112,8 +112,8 @@ export default function NewStaffAccountPage() {
     <Panel>
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="font-heading text-xl text-midnight">Add a staff account</h1>
-          <p className="mt-1 text-sm text-midnight/70">
+          <h1 className="font-heading text-xl font-semibold text-foreground">Add a staff account</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Enter at least one of email or phone. The temporary password isn&apos;t emailed or texted — relay it to
             the new hire yourself, and tell them to change it after they sign in.
           </p>
@@ -177,7 +177,7 @@ export default function NewStaffAccountPage() {
               href="/staff"
               aria-disabled={pending}
               tabIndex={pending ? -1 : undefined}
-              className={`inline-flex min-h-[44px] items-center rounded-lg border border-midnight/20 px-4 py-2 font-heading text-sm tracking-wide text-midnight transition hover:border-deep-orchid hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid ${
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 pending ? "pointer-events-none opacity-50" : ""
               }`}
             >

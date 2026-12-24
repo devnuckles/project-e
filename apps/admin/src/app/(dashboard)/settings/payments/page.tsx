@@ -115,15 +115,15 @@ export default function PaymentCredentialsPage() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Payments, couriers & marketing credentials"
-        subtitle="Gateway, courier and marketing API credentials, Owner only. A saved value never shows again — only when it was last changed."
+        subtitle="Payment, courier and marketing credentials. Saved values are never shown again."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading credentials…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Payment and courier credentials are limited to Owner accounts. Ask an Owner if you need access.
           </p>
         </div>
@@ -144,16 +144,16 @@ export default function PaymentCredentialsPage() {
             if (entries.length === 0) return null;
             return (
               <Panel key={provider}>
-                <p className="mb-4 font-heading text-sm text-midnight">{PROVIDER_LABEL[provider]}</p>
+                <p className="mb-4 text-sm font-semibold text-foreground">{PROVIDER_LABEL[provider]}</p>
                 <div className="flex flex-col gap-5">
                   {entries.map((credential) => (
-                    <div key={credential.key} className="flex flex-col gap-2 border-t border-midnight/10 pt-4 first:border-t-0 first:pt-0">
+                    <div key={credential.key} className="flex flex-col gap-2 border-t border-border pt-4 first:border-t-0 first:pt-0">
                       <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <p className="font-heading text-sm text-midnight">{credential.label}</p>
-                          <p className="text-xs text-midnight/60">{credential.description}</p>
+                          <p className="text-sm font-semibold text-foreground">{credential.label}</p>
+                          <p className="text-xs text-muted-foreground">{credential.description}</p>
                         </div>
-                        <p className="text-xs text-midnight/50">
+                        <p className="text-xs text-muted-foreground">
                           {credential.isSet
                             ? `Set — ${credential.maskedValue}${
                                 credential.updatedAt ? ` — last changed ${new Date(credential.updatedAt).toLocaleString()}` : ""

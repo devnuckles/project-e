@@ -61,7 +61,7 @@ export function AddVariantForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 border-t border-midnight/10 px-4 py-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 border-t border-border px-4 py-4">
       {formError ? <ErrorBanner message={formError} /> : null}
       <div className="grid gap-3 sm:grid-cols-5">
         <Field label="SKU" value={form.sku} onChange={(e) => update("sku", e.target.value)} error={fieldErrors.sku} disabled={submitting} />

@@ -135,13 +135,13 @@ export function TotpEnroll({
 
   return (
     <LoginShell>
-      <div className="mb-6 text-center">
-        <h1 className="font-heading text-xl text-midnight">Set up your authenticator</h1>
+      <div className="mb-6">
+        <h1 className="font-heading text-xl font-semibold text-foreground">Set up your authenticator</h1>
       </div>
       <div className="flex flex-col gap-4">
         {noticeMessage ? <InfoBanner message={noticeMessage} /> : null}
 
-        {loading ? <p className="text-center text-sm text-midnight/70">Preparing your setup…</p> : null}
+        {loading ? <p className="text-center text-sm text-muted-foreground">Preparing your setup…</p> : null}
 
         {loadError ? (
           <div className="flex flex-col gap-3">
@@ -151,25 +151,25 @@ export function TotpEnroll({
 
         {material && qrDataUrl ? (
           <>
-            <p className="text-sm text-midnight/70">
+            <p className="text-sm text-muted-foreground">
               Scan this QR code with your authenticator app (Google Authenticator, Authy, 1Password, etc.).
             </p>
-            <div className="flex justify-center rounded-lg border border-midnight/10 bg-petal p-4">
+            <div className="flex justify-center rounded-lg border border-border bg-muted p-4">
               {/* eslint-disable-next-line @next/next/no-img-element -- locally generated data URL, not a next/image-eligible remote asset */}
               <img src={qrDataUrl} width={240} height={240} alt="Scan this QR code with your authenticator app" />
             </div>
 
-            <div className="rounded-lg border-l-4 border-deep-orchid bg-petal px-4 py-3 text-left text-sm text-midnight">
-              <p className="font-heading text-xs uppercase tracking-wide text-deep-orchid">Save these now</p>
+            <div className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-left text-sm text-foreground">
+              <p className="text-sm font-semibold text-foreground">Save these now</p>
               <p className="mt-1">
                 Each backup code works once, if you lose access to your authenticator app. We will not show them
                 again.
               </p>
             </div>
 
-            <ul className="grid grid-cols-2 gap-2 font-mono text-sm tracking-wide text-midnight">
+            <ul className="grid grid-cols-2 gap-2 font-mono text-sm tracking-wide text-foreground">
               {material.backupCodes.map((backupCode) => (
-                <li key={backupCode} className="rounded bg-petal px-3 py-2 text-center">
+                <li key={backupCode} className="rounded bg-muted px-3 py-2 text-center">
                   {backupCode}
                 </li>
               ))}
@@ -178,7 +178,7 @@ export function TotpEnroll({
               {copied ? "Copied" : "Copy codes"}
             </GhostButton>
 
-            <form onSubmit={handleConfirm} noValidate className="flex flex-col gap-4 border-t border-midnight/10 pt-4">
+            <form onSubmit={handleConfirm} noValidate className="flex flex-col gap-4 border-t border-border pt-4">
               {formError ? <ErrorBanner message={formError} /> : null}
               <Field
                 label="Confirm with a code from the app"

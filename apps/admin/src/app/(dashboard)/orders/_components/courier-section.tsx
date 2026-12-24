@@ -14,7 +14,7 @@ import {
   type OrderStatus,
 } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
-import { ErrorBanner, GhostButton, LoadingState, PrimaryButton, SelectField } from "../../_components/ui";
+import { ErrorBanner, GhostButton, LoadingState, Panel, PrimaryButton, SelectField } from "../../_components/ui";
 import { CourierStatusBadge } from "./courier-status-badge";
 
 const COURIER_LABEL: Record<Courier, string> = {
@@ -139,41 +139,39 @@ export function CourierSection({
   }
 
   return (
-    <section className="mb-8">
-      <h2 className="mb-4 font-heading text-lg text-midnight">Courier</h2>
-
+    <Panel title="Courier">
       {loading ? <LoadingState label="Loading courier booking…" /> : null}
       {!loading && loadError ? <ErrorBanner message={loadError} /> : null}
 
       {!loading && !loadError && booking ? (
-        <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-heading text-sm text-midnight">{COURIER_LABEL[booking.courier]}</span>
+            <span className="text-sm font-semibold text-foreground">{COURIER_LABEL[booking.courier]}</span>
             <CourierStatusBadge status={booking.status} needsManualRetry={booking.needsManualRetry} />
           </div>
           <dl className="flex flex-col gap-1 text-sm">
             {booking.consignmentId ? (
               <div className="flex justify-between gap-4">
-                <dt className="text-midnight/60">Consignment</dt>
-                <dd className="text-midnight">{booking.consignmentId}</dd>
+                <dt className="text-muted-foreground">Consignment</dt>
+                <dd className="text-foreground tabular-nums">{booking.consignmentId}</dd>
               </div>
             ) : null}
             {booking.trackingCode ? (
               <div className="flex justify-between gap-4">
-                <dt className="text-midnight/60">Tracking code</dt>
-                <dd className="text-midnight">{booking.trackingCode}</dd>
+                <dt className="text-muted-foreground">Tracking code</dt>
+                <dd className="text-foreground">{booking.trackingCode}</dd>
               </div>
             ) : null}
             {booking.lastError ? (
               <div className="flex justify-between gap-4">
-                <dt className="text-midnight/60">Last error</dt>
-                <dd className="text-deep-orchid">{booking.lastError}</dd>
+                <dt className="text-muted-foreground">Last error</dt>
+                <dd className="text-destructive">{booking.lastError}</dd>
               </div>
             ) : null}
             {booking.statusCheckedAt ? (
               <div className="flex justify-between gap-4">
-                <dt className="text-midnight/60">Last checked</dt>
-                <dd className="text-midnight">{new Date(booking.statusCheckedAt).toLocaleString()}</dd>
+                <dt className="text-muted-foreground">Last checked</dt>
+                <dd className="text-foreground">{new Date(booking.statusCheckedAt).toLocaleString()}</dd>
               </div>
             ) : null}
           </dl>
@@ -207,7 +205,7 @@ export function CourierSection({
       ) : null}
 
       {!loading && !loadError && !booking ? (
-        <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm">
+        <div className="flex flex-col gap-4">
           <div className="max-w-[220px]">
             <SelectField
               label="Courier"
@@ -231,6 +229,6 @@ export function CourierSection({
           </div>
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }

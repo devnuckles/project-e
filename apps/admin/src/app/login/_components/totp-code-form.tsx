@@ -50,9 +50,9 @@ export function TotpCodeForm({
 
   return (
     <LoginShell>
-      <div className="mb-6 text-center">
-        <h1 className="font-heading text-xl text-midnight">Enter your code</h1>
-        <p className="mt-2 text-sm text-midnight/70">
+      <div className="mb-6">
+        <h1 className="font-heading text-xl font-semibold text-foreground">Enter your code</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           Open your authenticator app and enter the current 6-digit code, or use a backup code.
         </p>
       </div>

@@ -118,14 +118,14 @@ export function VariantRow({
     <li className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
       {rowError ? <ErrorBanner message={rowError} /> : null}
       <div className="min-w-0">
-        <p className="font-heading text-sm text-midnight">
+        <p className="text-sm font-semibold text-foreground">
           {variant.size} · {variant.colour}{" "}
-          {!variant.active ? <span className="text-midnight/40">(deactivated)</span> : null}
+          {!variant.active ? <span className="text-xs font-normal text-muted-foreground">(deactivated)</span> : null}
         </p>
-        <p className="text-xs text-midnight/50">
+        <p className="text-xs tabular-nums text-muted-foreground">
           SKU {variant.sku} · {formatTaka(variant.pricePoisha)}
           {variant.compareAtPricePoisha ? (
-            <span className="text-midnight/40"> (was {formatTaka(variant.compareAtPricePoisha)})</span>
+            <span className="text-muted-foreground"> (was {formatTaka(variant.compareAtPricePoisha)})</span>
           ) : null}
         </p>
       </div>

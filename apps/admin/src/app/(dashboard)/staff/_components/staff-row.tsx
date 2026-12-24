@@ -38,10 +38,10 @@ export function StaffRow({
   onRequestForceTotpReset: (account: StaffAccount) => void;
 }) {
   return (
-    <li className="rounded-xl bg-white p-4 shadow-sm sm:grid sm:grid-cols-[1.4fr_1fr_0.8fr_1fr_0.9fr_auto] sm:items-center sm:gap-3 sm:p-4">
-      <div className="flex flex-col gap-0.5 border-b border-midnight/10 pb-3 sm:border-0 sm:pb-0">
-        <span className="font-heading text-sm text-midnight">{account.email ?? account.phone}</span>
-        {account.email && account.phone ? <span className="text-xs text-midnight/60">{account.phone}</span> : null}
+    <li className="rounded-xl bg-card p-4 shadow-sm sm:grid sm:grid-cols-[1.4fr_1fr_0.8fr_1fr_0.9fr_auto] sm:items-center sm:gap-3 sm:p-4">
+      <div className="flex flex-col gap-0.5 border-b border-border pb-3 sm:border-0 sm:pb-0">
+        <span className="text-sm font-semibold text-foreground">{account.email ?? account.phone}</span>
+        {account.email && account.phone ? <span className="text-xs text-muted-foreground">{account.phone}</span> : null}
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-3 sm:pt-0">
@@ -57,7 +57,7 @@ export function StaffRow({
             const role = event.target.value as StaffRole;
             if (role !== account.role) onRequestRoleChange(account, role);
           }}
-          className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-3 py-2 text-sm text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-[44px] rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {STAFF_ROLES.map((role) => (
             <option key={role} value={role}>
@@ -79,7 +79,7 @@ export function StaffRow({
 
       <div className="flex items-center justify-between gap-2 pt-3 sm:pt-0">
         <MobileLabel>Created</MobileLabel>
-        <span className="text-sm text-midnight/70">{formatCreatedAt(account.createdAt)}</span>
+        <span className="text-sm text-muted-foreground">{formatCreatedAt(account.createdAt)}</span>
       </div>
 
       <div className="flex flex-wrap gap-2 pt-3 sm:justify-end sm:pt-0">
@@ -103,5 +103,5 @@ export function StaffRow({
 }
 
 function MobileLabel({ children }: { children: React.ReactNode }) {
-  return <span className="font-heading text-xs uppercase tracking-wide text-midnight/50 sm:hidden">{children}</span>;
+  return <span className="text-xs font-medium text-muted-foreground sm:hidden">{children}</span>;
 }

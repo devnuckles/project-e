@@ -111,13 +111,13 @@ export default function SalesReportPage() {
     <div className="flex flex-col gap-6">
       <PageHeading title="Sales report" subtitle="Revenue, orders and items sold by day, category, product or channel." />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
         <label className="flex flex-col gap-1.5 text-left">
-          <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">Group by</span>
+          <span className="text-xs font-medium text-muted-foreground">Group by</span>
           <select
             value={groupBy}
             onChange={(event) => setGroupBy(event.target.value as SalesReportGroupBy)}
-            className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40"
+            className="min-h-[44px] rounded-lg border border-border bg-card px-4 py-3 text-base text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25"
           >
             {SALES_REPORT_GROUP_BYS.map((option) => (
               <option key={option} value={option}>
@@ -128,22 +128,22 @@ export default function SalesReportPage() {
         </label>
 
         <label className="flex flex-col gap-1.5 text-left">
-          <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">From</span>
+          <span className="text-xs font-medium text-muted-foreground">From</span>
           <input
             type="date"
             value={from}
             onChange={(event) => setFrom(event.target.value)}
-            className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40"
+            className="min-h-[44px] rounded-lg border border-border bg-card px-4 py-3 text-base text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25"
           />
         </label>
 
         <label className="flex flex-col gap-1.5 text-left">
-          <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">To</span>
+          <span className="text-xs font-medium text-muted-foreground">To</span>
           <input
             type="date"
             value={to}
             onChange={(event) => setTo(event.target.value)}
-            className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40"
+            className="min-h-[44px] rounded-lg border border-border bg-card px-4 py-3 text-base text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25"
           />
         </label>
 
@@ -162,9 +162,9 @@ export default function SalesReportPage() {
       {state.status === "loading" ? <LoadingState label="Loading report…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Reports access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Reports access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Sales reports are limited to Owner, Manager and Order desk accounts. Ask an Owner if you need access.
           </p>
         </div>
@@ -187,27 +187,27 @@ export default function SalesReportPage() {
         <Panel>
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-midnight/10 text-xs uppercase tracking-wide text-midnight/60">
-                <th className="py-2 pr-3 font-heading">{GROUP_BY_LABEL[state.report.groupBy]}</th>
-                <th className="py-2 pr-3 font-heading">Orders</th>
-                <th className="py-2 pr-3 font-heading">Items sold</th>
-                <th className="py-2 pr-3 font-heading">Revenue</th>
-                <th className="py-2 font-heading">&nbsp;</th>
+              <tr className="border-b border-border text-xs font-medium text-muted-foreground">
+                <th className="py-2 pr-3 font-medium">{GROUP_BY_LABEL[state.report.groupBy]}</th>
+                <th className="py-2 pr-3 text-right font-medium">Orders</th>
+                <th className="hidden py-2 pr-3 text-right font-medium sm:table-cell">Items sold</th>
+                <th className="py-2 pr-3 text-right font-medium">Revenue</th>
+                <th className="hidden py-2 font-medium sm:table-cell"><span className="sr-only">Share</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-midnight/5">
+            <tbody className="divide-y divide-border">
               {state.report.rows.map((row) => (
                 <tr key={row.key}>
-                  <td className="py-3 pr-3 text-midnight">
+                  <td className="py-3 pr-3 text-foreground">
                     {state.report.groupBy === "channel" ? (CHANNEL_LABEL[row.key] ?? row.label) : row.label}
                   </td>
-                  <td className="py-3 pr-3 text-midnight/80">{row.orderCount}</td>
-                  <td className="py-3 pr-3 text-midnight/80">{row.itemsSold}</td>
-                  <td className="py-3 pr-3 font-heading text-midnight">{formatTaka(row.revenuePoisha)}</td>
-                  <td className="py-3">
-                    <div className="h-2 w-28 rounded-full bg-petal">
+                  <td className="py-3 pr-3 text-right tabular-nums text-foreground">{row.orderCount}</td>
+                  <td className="hidden py-3 pr-3 text-right tabular-nums text-foreground sm:table-cell">{row.itemsSold}</td>
+                  <td className="py-3 pr-3 text-right font-medium tabular-nums text-foreground">{formatTaka(row.revenuePoisha)}</td>
+                  <td className="hidden py-3 sm:table-cell">
+                    <div className="h-2 w-28 rounded-full bg-muted">
                       <div
-                        className="h-2 rounded-full bg-deep-orchid"
+                        className="h-2 rounded-full bg-foreground/70"
                         style={{ width: `${Math.max(4, (row.revenuePoisha / maxRevenue) * 100)}%` }}
                       />
                     </div>

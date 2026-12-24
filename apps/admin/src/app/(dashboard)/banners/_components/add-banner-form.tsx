@@ -69,14 +69,14 @@ export function AddBannerForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 border-t border-midnight/10 px-4 py-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3 border-t border-border px-4 py-4">
       {formError ? <ErrorBanner message={formError} /> : null}
       <Field
         label="Media URL"
         value={form.mediaUrl}
         onChange={(e) => update("mediaUrl", e.target.value)}
         error={fieldErrors.mediaUrl}
-        hint="Object storage isn't wired up yet (specs/merchandising.md #8) — paste a URL for now."
+        hint="Paste an image URL. Direct uploads are coming soon."
         disabled={submitting}
       />
       <Field

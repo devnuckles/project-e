@@ -68,7 +68,7 @@ export default function BannersPage() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Home page banners"
-        subtitle="Admin-managed banners and home sections, with a schedule (specs/merchandising.md)."
+        subtitle="Homepage banners and sections, with optional start and end dates."
       />
 
       {reorderError ? <ErrorBanner message={reorderError} /> : null}
@@ -89,7 +89,7 @@ export default function BannersPage() {
       ) : null}
 
       {!loading && !error && banners ? (
-        <ul className="divide-y divide-midnight/10 rounded-lg border border-midnight/10 bg-white">
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {banners.map((banner, index) => (
             <BannerRow
               key={banner.id}

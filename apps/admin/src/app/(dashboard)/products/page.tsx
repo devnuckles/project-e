@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import {
   ApiError,
@@ -12,30 +12,80 @@ import {
   type ProductStatus,
 } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
-import { EmptyState, ErrorBanner, GhostButton, LoadingState } from "../_components/ui";
+import {
+  Badge,
+  DataTable,
+  EmptyState,
+  ErrorBanner,
+  GhostButton,
+  LinkButton,
+  LoadingState,
+  PageHeading,
+  Pagination,
+  Tabs,
+  type Column,
+} from "../_components/ui";
 import { StatusBadge } from "./_components/status-badge";
 
-const STATUS_FILTERS: { value: "" | ProductStatus; label: string }[] = [
+const PAGE_SIZE = 25;
+
+const STATUS_FILTERS: readonly { value: "" | ProductStatus; label: string }[] = [
   { value: "", label: "All" },
   { value: "draft", label: "Draft" },
   { value: "published", label: "Published" },
   { value: "scheduled", label: "Scheduled" },
 ];
 
+const CONTROL =
+  "min-h-[44px] w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
 function productTitle(product: AdminProduct): string {
   return product.titleEn?.trim() || product.titleBn?.trim() || product.slug;
 }
 
+function parseStatus(value: string | null): "" | ProductStatus {
+  return value === "draft" || value === "published" || value === "scheduled" ? value : "";
+}
+
 export default function ProductsListPage() {
   const { accessToken } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const statusFilter = parseStatus(searchParams.get("status"));
+  const categoryFilter = searchParams.get("category") ?? "";
+  const search = searchParams.get("q") ?? "";
+  const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
+
+  const [searchInput, setSearchInput] = useState(search);
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<AdminProduct[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<"" | ProductStatus>("");
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [search, setSearch] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
+
+  const updateParams = useCallback(
+    (changes: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      if (!("page" in changes)) next.delete("page");
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  useEffect(() => {
+    if (searchInput.trim() === search) return;
+    const timer = window.setTimeout(() => updateParams({ q: searchInput.trim() || null }), 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, search, updateParams]);
 
   useEffect(() => {
     // Categories are a public read — fetched once, independent of the filtered
@@ -56,8 +106,7 @@ export default function ProductsListPage() {
       categoryId: categoryFilter || undefined,
     })
       .then((result) => {
-        if (cancelled) return;
-        setProducts(result);
+        if (!cancelled) setProducts(result);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -85,63 +134,91 @@ export default function ProductsListPage() {
     return products.filter((p) => [p.titleEn, p.titleBn, p.slug].some((v) => v?.toLowerCase().includes(q)));
   }, [products, search]);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl text-midnight">Products</h1>
-          <p className="mt-1 text-sm text-midnight/70">Search, filter and manage the product catalog.</p>
-        </div>
-        <Link
-          href="/products/new"
-          className="inline-flex min-h-[44px] items-center rounded-lg bg-deep-orchid px-6 py-3 font-heading text-sm tracking-wide text-white transition hover:bg-deep-orchid/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
-        >
-          + New product
-        </Link>
-      </div>
+  const totalPages = Math.max(1, Math.ceil(visibleProducts.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = visibleProducts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-      <div className="flex flex-wrap gap-3">
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by title or slug…"
-          aria-label="Search products"
-          className="min-h-[44px] flex-1 rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 sm:flex-none sm:min-w-[260px]"
-        />
-        <select
-          value={categoryFilter}
-          onChange={(event) => setCategoryFilter(event.target.value)}
-          aria-label="Filter by category"
-          className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40"
-        >
-          <option value="">All categories</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nameEn || c.nameBn}
-            </option>
-          ))}
-        </select>
-        <div className="flex gap-2" role="group" aria-label="Filter by status">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value || "all"}
-              type="button"
-              onClick={() => setStatusFilter(f.value)}
-              aria-pressed={statusFilter === f.value}
-              className={`min-h-[44px] rounded-lg border px-4 py-2 font-heading text-sm tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid ${
-                statusFilter === f.value
-                  ? "border-deep-orchid bg-deep-orchid/10 text-deep-orchid"
-                  : "border-midnight/15 text-midnight hover:border-deep-orchid/50"
-              }`}
+  const columns: Column<AdminProduct>[] = [
+    {
+      key: "product",
+      header: "Product",
+      cell: (product) => {
+        const title = productTitle(product);
+        return (
+          <span className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted font-heading text-sm font-semibold uppercase text-muted-foreground"
             >
-              {f.label}
-            </button>
-          ))}
+              {title.charAt(0)}
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate font-semibold">{title}</span>
+              <span className="truncate text-xs font-normal text-muted-foreground">/{product.slug}</span>
+            </span>
+          </span>
+        );
+      },
+    },
+    { key: "category", header: "Category", cell: (product) => categoryName(product.categoryId) },
+    {
+      key: "status",
+      header: "Status",
+      cell: (product) => (
+        <span className="flex flex-wrap gap-1.5">
+          <StatusBadge status={product.status} />
+          {product.featured ? <Badge tone="info">Bestseller</Badge> : null}
+        </span>
+      ),
+    },
+    {
+      key: "updated",
+      header: "Updated",
+      cell: (product) => <span className="tabular-nums text-muted-foreground">{dateFormat.format(new Date(product.updatedAt))}</span>,
+      hideOnMobile: true,
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <PageHeading
+        title="Products"
+        actions={<LinkButton href="/products/new">Add product</LinkButton>}
+      />
+
+      <div className="flex flex-col gap-3">
+        <Tabs
+          label="Filter by status"
+          tabs={STATUS_FILTERS}
+          value={statusFilter}
+          onChange={(value) => updateParams({ status: value || null })}
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search title or slug"
+            aria-label="Search products"
+            className={CONTROL}
+          />
+          <select
+            value={categoryFilter}
+            onChange={(event) => updateParams({ category: event.target.value || null })}
+            aria-label="Filter by category"
+            className={CONTROL}
+          >
+            <option value="">All categories</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nameEn || c.nameBn}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {loading ? <LoadingState label="Loading products…" /> : null}
+      {loading ? <LoadingState label="Loading products…" rows={8} /> : null}
 
       {!loading && error ? (
         <div className="flex flex-col items-start gap-3">
@@ -156,40 +233,30 @@ export default function ProductsListPage() {
         <EmptyState
           title={products.length === 0 ? "No products yet" : "No products match your filters"}
           message={
-            products.length === 0
-              ? "Create the first product to get started."
-              : "Try a different search term, category or status."
+            products.length === 0 ? "Create the first product to get started." : "Try a different search term, category or status."
           }
+          action={products.length === 0 ? <LinkButton href="/products/new">Add product</LinkButton> : undefined}
         />
       ) : null}
 
-      {!loading && !error && visibleProducts.length > 0 ? (
-        <ul className="divide-y divide-midnight/10 rounded-lg border border-midnight/10 bg-white">
-          {visibleProducts.map((product) => (
-            <li key={product.id}>
-              <Link
-                href={`/products/${product.id}`}
-                className="flex min-h-[64px] flex-col gap-2 px-4 py-4 transition hover:bg-petal focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-deep-orchid sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-heading text-base text-midnight">{productTitle(product)}</p>
-                  <p className="truncate text-xs text-midnight/50">
-                    /{product.slug} · {categoryName(product.categoryId)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  {product.featured ? (
-                    <span className="inline-flex min-h-[28px] items-center rounded-full bg-violet/10 px-3 py-1 font-heading text-xs tracking-wide text-violet">
-                      Bestseller
-                    </span>
-                  ) : null}
-                  <StatusBadge status={product.status} />
-                  <span className="text-sm text-deep-orchid">Edit →</span>
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {!loading && !error && pageRows.length > 0 ? (
+        <div>
+          <p className="mb-2 text-sm tabular-nums text-muted-foreground">
+            {visibleProducts.length} product{visibleProducts.length === 1 ? "" : "s"}
+          </p>
+          <DataTable
+            caption="Products"
+            columns={columns}
+            rows={pageRows}
+            rowKey={(product) => product.id}
+            rowHref={(product) => `/products/${product.id}`}
+          />
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onPageChange={(next) => updateParams({ page: next > 1 ? String(next) : null })}
+          />
+        </div>
       ) : null}
     </div>
   );

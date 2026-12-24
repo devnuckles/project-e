@@ -16,7 +16,8 @@ import {
   type AdminProductImage,
 } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
-import { DangerButton, ErrorBanner, GhostButton } from "../../_components/ui";
+import { Icon } from "../../_components/icons";
+import { BUTTON_CLASSES, DangerButton, ErrorBanner, IconButton, Panel } from "../../_components/ui";
 
 // Mirrors apps/api/src/modules/shared/domain/media-validation.ts — the
 // server verifies the file's real magic bytes, this is just fast feedback
@@ -62,7 +63,7 @@ function ImageThumb({ image }: { image: AdminProductImage }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
-      <div className="flex aspect-square w-full items-center justify-center rounded-lg border border-dashed border-midnight/20 bg-petal/40 p-2 text-center text-xs text-midnight/60">
+      <div className="flex aspect-square w-full items-center justify-center rounded-lg border border-dashed border-border bg-muted/60 p-2 text-center text-xs text-muted-foreground">
         Preview unavailable
       </div>
     );
@@ -72,7 +73,7 @@ function ImageThumb({ image }: { image: AdminProductImage }) {
     <img
       src={image.url}
       alt={image.altTextEn || image.altTextBn || "Product image"}
-      className="aspect-square w-full rounded-lg border border-midnight/10 object-cover"
+      className="aspect-square w-full rounded-lg border border-border object-cover"
       onError={() => setFailed(true)}
     />
   );
@@ -165,8 +166,7 @@ export function ProductImages({
   }
 
   return (
-    <section className="mb-10">
-      <h2 className="mb-4 font-heading text-lg text-midnight">Images</h2>
+    <Panel title="Images" description="The first image is the primary image on the storefront.">
 
       {uploadError ? (
         <div className="mb-4">
@@ -180,7 +180,7 @@ export function ProductImages({
       ) : null}
 
       {ordered.length === 0 ? (
-        <p className="mb-4 text-sm text-midnight/60">No images yet. The first image you add becomes the primary image.</p>
+        <p className="mb-4 text-sm text-muted-foreground">No images yet. The first image you add becomes the primary image.</p>
       ) : (
         <ul className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
           {ordered.map((image, index) => {
@@ -190,31 +190,31 @@ export function ProductImages({
                 <div className="relative">
                   <ImageThumb image={image} />
                   {index === 0 ? (
-                    <span className="absolute left-1.5 top-1.5 rounded-full bg-deep-orchid px-2 py-0.5 text-[10px] font-heading uppercase tracking-wide text-white">
+                    <span className="absolute left-1.5 top-1.5 rounded-md bg-inverse px-2 py-0.5 text-[11px] font-semibold text-inverse-foreground">
                       Primary
                     </span>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  <GhostButton
-                    type="button"
-                    className="min-h-0 px-2 py-1 text-xs"
+                <div className="flex items-center gap-1.5">
+                  <IconButton
+                    label="Move earlier"
+                    className="h-9 w-9"
                     disabled={busy || index === 0}
                     onClick={() => handleReorder(image.id, "up")}
                   >
-                    ↑
-                  </GhostButton>
-                  <GhostButton
-                    type="button"
-                    className="min-h-0 px-2 py-1 text-xs"
+                    <Icon name="chevronDown" className="h-4 w-4 rotate-90" />
+                  </IconButton>
+                  <IconButton
+                    label="Move later"
+                    className="h-9 w-9"
                     disabled={busy || index === ordered.length - 1}
                     onClick={() => handleReorder(image.id, "down")}
                   >
-                    ↓
-                  </GhostButton>
+                    <Icon name="chevronRight" className="h-4 w-4" />
+                  </IconButton>
                   <DangerButton
                     type="button"
-                    className="min-h-0 px-2 py-1 text-xs"
+                    className="ml-auto min-h-0 h-9 px-3 text-xs"
                     disabled={busy}
                     onClick={() => handleDelete(image.id)}
                   >
@@ -227,11 +227,11 @@ export function ProductImages({
         </ul>
       )}
 
-      <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border border-midnight/20 px-4 py-2 font-heading text-sm tracking-wide text-midnight transition hover:border-deep-orchid hover:text-deep-orchid">
+      <label className={`${BUTTON_CLASSES.secondary} cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring`}>
         {uploading ? "Uploading…" : "+ Add image"}
         <input type="file" accept={ACCEPT_ATTR} className="sr-only" disabled={uploading} onChange={handleFileChange} />
       </label>
-      <p className="mt-1 text-xs text-midnight/60">JPG, PNG, GIF, ICO or AVIF, up to 5MB.</p>
-    </section>
+      <p className="mt-1 text-xs text-muted-foreground">JPG, PNG, GIF, ICO or AVIF, up to 5MB.</p>
+    </Panel>
   );
 }

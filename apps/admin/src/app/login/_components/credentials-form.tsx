@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import {
   ApiError,
   fetchCaptchaChallenge,
@@ -78,9 +77,9 @@ export function CredentialsForm({
 
   return (
     <LoginShell>
-      <div className="mb-6 flex flex-col items-center gap-4 text-center">
-        <Image src="/brand/logo-header-color.svg" alt="Queen's Export" width={180} height={52} priority />
-        <h1 className="font-heading text-xl text-midnight">Staff sign in</h1>
+      <div className="mb-6">
+        <h1 className="font-heading text-xl font-semibold text-foreground">Sign in to admin</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Use your staff email and password.</p>
       </div>
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         {noticeMessage ? <InfoBanner message={noticeMessage} /> : null}

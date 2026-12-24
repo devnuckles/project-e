@@ -100,15 +100,15 @@ export default function MessageTemplatesPage() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Message templates"
-        subtitle="SMS, WhatsApp and email text in Bangla and English. Saving here does not send anything yet — these aren't wired to a real sender."
+        subtitle="SMS, WhatsApp and email text in Bangla and English."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading templates…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner or Manager access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner or Manager access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Message templates are limited to Owner and Manager accounts. Ask one of them if you need access.
           </p>
         </div>
@@ -126,22 +126,22 @@ export default function MessageTemplatesPage() {
       {state.status === "ready"
         ? grouped.map((group) => (
             <Panel key={group.label}>
-              <p className="font-heading text-sm text-midnight">{group.label}</p>
-              <p className="mb-4 text-xs text-midnight/60">{group.description}</p>
+              <p className="text-sm font-semibold text-foreground">{group.label}</p>
+              <p className="mb-4 text-xs text-muted-foreground">{group.description}</p>
               <div className="flex flex-col gap-5">
                 {group.items.map((template) => {
                   const key = comboKey(template);
                   const draft = drafts[key] ?? { body: template.body, active: template.active };
                   return (
-                    <div key={key} className="flex flex-col gap-3 border-t border-midnight/10 pt-4 first:border-t-0 first:pt-0">
+                    <div key={key} className="flex flex-col gap-3 border-t border-border pt-4 first:border-t-0 first:pt-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">
+                        <span className="text-xs font-medium text-muted-foreground">
                           {CHANNEL_LABEL[template.channel] ?? template.channel} — {LANGUAGE_LABEL[template.language] ?? template.language}
                         </span>
                         <StatusPill on={draft.active} onLabel="Active" offLabel="Inactive" />
                       </div>
 
-                      <p className="text-xs text-midnight/60">
+                      <p className="text-xs text-muted-foreground">
                         Variables: {template.variables.length > 0 ? template.variables.join(", ") : "none"}
                       </p>
 
@@ -156,13 +156,13 @@ export default function MessageTemplatesPage() {
                       />
 
                       <div className="flex items-center justify-between">
-                        <label className="flex items-center gap-2 text-sm text-midnight">
+                        <label className="flex items-center gap-2 text-sm text-foreground">
                           <input
                             type="checkbox"
                             checked={draft.active}
                             onChange={(e) => setDrafts((prev) => ({ ...prev, [key]: { ...draft, active: e.target.checked } }))}
                             disabled={busyCombo === key}
-                            className="h-5 w-5 rounded border-midnight/30 text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-deep-orchid"
+                            className="h-5 w-5 rounded border-input accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                           />
                           Active
                         </label>
@@ -172,7 +172,7 @@ export default function MessageTemplatesPage() {
                       </div>
 
                       {template.updatedAt ? (
-                        <p className="text-xs text-midnight/40">
+                        <p className="text-xs text-muted-foreground">
                           Last changed {new Date(template.updatedAt).toLocaleString()}
                           {template.updatedBy ? ` by ${template.updatedBy}` : ""}
                         </p>

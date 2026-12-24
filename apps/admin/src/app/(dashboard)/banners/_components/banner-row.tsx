@@ -10,7 +10,8 @@ import {
 import { copyForApiError } from "@/lib/api-errors";
 import { bannerFormSchema, type BannerFormInput } from "@/lib/validation";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
-import { DangerButton, ErrorBanner, Field, GhostButton, PrimaryButton, StatusPill } from "../../_components/ui";
+import { Icon } from "../../_components/icons";
+import { DangerButton, ErrorBanner, Field, GhostButton, PrimaryButton, StatusPill, IconButton } from "../../_components/ui";
 
 // datetime-local inputs want "YYYY-MM-DDTHH:mm" (no timezone, no seconds) —
 // this slices an ISO string down to that shape for the edit form's defaults.
@@ -136,7 +137,7 @@ export function BannerRow({
             value={form.mediaUrl}
             onChange={(e) => update("mediaUrl", e.target.value)}
             error={fieldErrors.mediaUrl}
-            hint="Object storage isn't wired up yet (specs/merchandising.md #8) — paste a URL for now."
+            hint="Paste an image URL. Direct uploads are coming soon."
             disabled={pending}
           />
           <Field
@@ -195,8 +196,8 @@ export function BannerRow({
     <li className="flex flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
       {rowError ? <ErrorBanner message={rowError} /> : null}
       <div className="min-w-0">
-        <p className="font-heading text-sm text-midnight">{banner.headline}</p>
-        <p className="truncate text-xs text-midnight/50">
+        <p className="text-sm font-semibold text-foreground">{banner.headline}</p>
+        <p className="truncate text-xs text-muted-foreground">
           → {banner.linkTarget}
           {banner.startsAt || banner.endsAt ? (
             <span>
@@ -210,12 +211,12 @@ export function BannerRow({
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <StatusPill on={isLiveNow(banner)} onLabel="Live now" offLabel={banner.active ? "Scheduled" : "Off"} />
-        <GhostButton type="button" onClick={() => onMove("up")} disabled={pending || isFirst} aria-label="Move up">
-          ↑
-        </GhostButton>
-        <GhostButton type="button" onClick={() => onMove("down")} disabled={pending || isLast} aria-label="Move down">
-          ↓
-        </GhostButton>
+        <IconButton label="Move up" onClick={() => onMove("up")} disabled={pending || isFirst}>
+          <Icon name="chevronDown" className="h-4 w-4 rotate-180" />
+        </IconButton>
+        <IconButton label="Move down" onClick={() => onMove("down")} disabled={pending || isLast}>
+          <Icon name="chevronDown" className="h-4 w-4" />
+        </IconButton>
         <GhostButton type="button" onClick={handleToggleActive} disabled={pending}>
           {banner.active ? "Turn off" : "Turn on"}
         </GhostButton>
@@ -229,9 +230,10 @@ export function BannerRow({
 
       <ConfirmDialog
         open={confirmingDelete}
-        title="Delete this banner?"
-        description={`"${banner.headline}" will be removed from the home page immediately. This can't be undone.`}
-        confirmLabel="Delete"
+        title={`Delete banner "${banner.headline}"?`}
+        description="It will be removed from the home page immediately. This can't be undone."
+        confirmLabel="Delete banner"
+        destructive
         pending={pending}
         error={rowError}
         onConfirm={handleDelete}

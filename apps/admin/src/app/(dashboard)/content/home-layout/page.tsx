@@ -4,15 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError, getAdminHomeLayout, updateAdminHomeLayout, type HomeLayout, type HomeLayoutSection } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
+import { Icon } from "../../_components/icons";
 import {
   CheckboxField,
+  EmptyState,
   ErrorBanner,
   GhostButton,
+  IconButton,
   LoadingState,
   PageHeading,
   Panel,
   PrimaryButton,
-  SuccessBanner,
+  StickyActionBar,
+  useToast,
 } from "../../_components/ui";
 
 type GateState =
@@ -53,6 +57,8 @@ export default function HomeLayoutPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [toast, showToast] = useToast();
 
   const reload = useCallback(() => setReloadToken((token) => token + 1), []);
 
@@ -65,6 +71,7 @@ export default function HomeLayoutPage() {
       .then((layout: HomeLayout) => {
         if (cancelled) return;
         setSections(layout.sections);
+        setDirty(false);
         setState({ status: "ready" });
       })
       .catch((error: unknown) => {
@@ -87,6 +94,7 @@ export default function HomeLayoutPage() {
 
   function handleMove(key: string, direction: "up" | "down") {
     setSaved(false);
+    setDirty(true);
     setSections((current) => {
       const index = current.findIndex((s) => s.key === key);
       const swapWith = direction === "up" ? index - 1 : index + 1;
@@ -101,6 +109,7 @@ export default function HomeLayoutPage() {
 
   function handleToggle(key: string) {
     setSaved(false);
+    setDirty(true);
     setSections((current) => current.map((s) => (s.key === key ? { ...s, enabled: !s.enabled } : s)));
   }
 
@@ -113,6 +122,8 @@ export default function HomeLayoutPage() {
       const layout = await updateAdminHomeLayout(accessToken, sections);
       setSections(layout.sections);
       setSaved(true);
+      setDirty(false);
+      showToast("Home layout saved");
     } catch (error) {
       setSaveError(
         error instanceof ApiError ? copyForApiError(error, "homeLayout") : "Something went wrong, try again."
@@ -124,20 +135,19 @@ export default function HomeLayoutPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {toast}
       <PageHeading
         title="Home page layout"
-        subtitle="Turn home-page sections on or off and reorder them — changes apply to the storefront immediately, no redeploy."
+        subtitle="Choose which home sections show and in what order."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading home layout…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner, Manager or Content editor access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
-            Home layout is limited to Owner, Manager and Content editor accounts. Ask one of them if you need access.
-          </p>
-        </div>
+        <EmptyState
+          title="Owner, Manager or Content editor access only"
+          message="Home layout is limited to Owner, Manager and Content editor accounts. Ask one of them if you need access."
+        />
       ) : null}
 
       {state.status === "error" ? (
@@ -152,49 +162,52 @@ export default function HomeLayoutPage() {
       {state.status === "ready" ? (
         <div className="flex flex-col gap-6">
           {saveError ? <ErrorBanner message={saveError} /> : null}
-          {saved ? <SuccessBanner message="Saved." /> : null}
-
-          <Panel>
-            <ul className="divide-y divide-midnight/10">
+          <Panel title="Sections" description="Top of the list shows first on the home page." flush>
+            <ol className="divide-y divide-border">
               {sections.map((section, index) => (
                 <li
                   key={section.key}
-                  className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex items-center gap-3 px-4 py-3 sm:px-5"
                 >
+                  <span className="w-6 shrink-0 text-center text-sm font-medium tabular-nums text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
                   <CheckboxField
                     label={labelFor(section.key)}
                     checked={section.enabled}
                     onChange={() => handleToggle(section.key)}
                     disabled={saving}
                   />
-                  <div className="flex shrink-0 items-center gap-2">
-                    <GhostButton
-                      type="button"
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <IconButton
                       onClick={() => handleMove(section.key, "up")}
                       disabled={saving || index === 0}
-                      aria-label={`Move ${labelFor(section.key)} up`}
+                      label={`Move ${labelFor(section.key)} up`}
                     >
-                      ↑
-                    </GhostButton>
-                    <GhostButton
-                      type="button"
+                      <Icon name="chevronDown" className="h-4 w-4 rotate-180" />
+                    </IconButton>
+                    <IconButton
                       onClick={() => handleMove(section.key, "down")}
                       disabled={saving || index === sections.length - 1}
-                      aria-label={`Move ${labelFor(section.key)} down`}
+                      label={`Move ${labelFor(section.key)} down`}
                     >
-                      ↓
-                    </GhostButton>
+                      <Icon name="chevronDown" className="h-4 w-4" />
+                    </IconButton>
                   </div>
                 </li>
               ))}
-            </ul>
+            </ol>
           </Panel>
 
-          <div>
-            <PrimaryButton type="button" onClick={handleSave} pending={saving}>
+          <StickyActionBar
+            message={dirty ? <span className="font-medium text-foreground">Unsaved changes</span> : saved ? "All changes saved" : undefined}
+          >
+            <PrimaryButton type="button" onClick={handleSave} pending={saving} disabled={!dirty}>
               Save changes
             </PrimaryButton>
-          </div>
+          </StickyActionBar>
         </div>
       ) : null}
     </div>

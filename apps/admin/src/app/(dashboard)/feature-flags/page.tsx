@@ -70,15 +70,15 @@ export default function FeatureFlagsPage() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Feature flags"
-        subtitle="Owner-only switches for features that need to be turned on or off without a redeploy."
+        subtitle="Turn features on or off for the whole store."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading feature flags…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Feature flags are limited to Owner-role accounts. Ask an Owner if you need access.
           </p>
         </div>
@@ -107,12 +107,12 @@ export default function FeatureFlagsPage() {
           {state.flags.map((flag) => (
             <li
               key={flag.key}
-              className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
-                <p className="font-heading text-base text-midnight">{flag.label}</p>
-                <p className="mt-1 text-sm text-midnight/60">{flag.description}</p>
-                <p className="mt-1 text-xs text-midnight/40">
+                <p className="font-heading text-base font-semibold text-foreground">{flag.label}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{flag.description}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
                   {flag.updatedAt ? `Last changed ${new Date(flag.updatedAt).toLocaleString()}` : "Never changed — using the default."}
                 </p>
               </div>

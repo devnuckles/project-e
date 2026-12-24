@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatTaka } from "@queens-export/shared";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -17,51 +16,76 @@ import {
   type OrderStatus,
 } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
-import { EmptyState, ErrorBanner, GhostButton, InfoBanner, LoadingState, PrimaryButton } from "../_components/ui";
+import {
+  Badge,
+  BUTTON_CLASSES,
+  DataTable,
+  Drawer,
+  EmptyState,
+  ErrorBanner,
+  GhostButton,
+  LoadingState,
+  PageHeading,
+  Pagination,
+  Panel,
+  PrimaryButton,
+  type Column,
+} from "../_components/ui";
+import { PAYMENT_METHOD_SHORT, RISK_FLAG_LABEL, RISK_FLAG_SHORT, SOURCE_LABEL } from "./_components/labels";
 import { OrderStatusBadge } from "./_components/status-badge";
+import { Icon } from "../_components/icons";
 
-const STATUS_LABEL: Record<OrderStatus, string> = {
-  pending_confirmation: "Pending confirmation",
-  confirmed: "Confirmed",
-  packed: "Packed",
-  dispatched: "Dispatched",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-  refused: "Refused",
-  exchange: "Exchange",
-};
+const PAGE_SIZE = 25;
 
-const SOURCE_LABEL: Record<OrderSource, string> = {
-  website: "Website",
-  messenger: "Messenger",
-  whatsapp: "WhatsApp",
-  instagram: "Instagram",
-  ai_agent: "AI agent",
-  staff: "Staff",
-};
+const STATUS_OPTIONS: readonly { value: "" | OrderStatus; label: string }[] = [
+  { value: "", label: "All statuses" },
+  { value: "pending_confirmation", label: "Pending confirmation" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "packed", label: "Packed" },
+  { value: "dispatched", label: "Dispatched" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "refused", label: "Refused" },
+  { value: "exchange", label: "Exchange" },
+];
+
+const CONTROL =
+  "min-h-[44px] rounded-lg border border-input bg-card px-3.5 py-2.5 text-sm text-foreground shadow-sm outline-none transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20";
+
+function parseStatus(value: string | null): "" | OrderStatus {
+  return value && (ORDER_STATUSES as readonly string[]).includes(value) ? (value as OrderStatus) : "";
+}
+
+function parseSource(value: string | null): "" | OrderSource {
+  return value && (ORDER_SOURCES as readonly string[]).includes(value) ? (value as OrderSource) : "";
+}
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 export default function OrdersListPage() {
   const { accessToken } = useAuth();
-  // Read-once initial filter from the URL (e.g. the dashboard's "12 pending
-  // confirmation" stat links to `/orders?status=pending_confirmation`) — a
-  // plain useState initializer, not a synced-both-ways URL state, since
-  // nothing else on this page needs to read the query string back out.
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const initialStatusParam = searchParams.get("status");
-  const initialStatus: "" | OrderStatus =
-    initialStatusParam && (ORDER_STATUSES as readonly string[]).includes(initialStatusParam)
-      ? (initialStatusParam as OrderStatus)
-      : "";
-  const initialSortParam = searchParams.get("sort");
-  const initialSort: "newest" | "oldest" = initialSortParam === "oldest" ? "oldest" : "newest";
 
+  // Filters live in the URL so a filtered view can be bookmarked, shared and
+  // survives the back button (the dashboard tiles link straight into them).
+  const statusFilter = parseStatus(searchParams.get("status"));
+  const sourceFilter = parseSource(searchParams.get("source"));
+  const sort: "newest" | "oldest" = searchParams.get("sort") === "oldest" ? "oldest" : "newest";
+  const query = searchParams.get("q") ?? "";
+  const page = Math.max(1, Number.parseInt(searchParams.get("page") ?? "1", 10) || 1);
+
+  const [searchInput, setSearchInput] = useState(query);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [orders, setOrders] = useState<AdminOrder[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<"" | OrderStatus>(initialStatus);
-  const [sourceFilter, setSourceFilter] = useState<"" | OrderSource>("");
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<"newest" | "oldest">(initialSort);
   const [reloadToken, setReloadToken] = useState(0);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -69,16 +93,71 @@ export default function OrdersListPage() {
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkResults, setBulkResults] = useState<BulkBookCourierResult[] | null>(null);
 
+  const updateParams = useCallback(
+    (changes: Record<string, string | null>) => {
+      const next = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      // Any filter change goes back to the first page.
+      if (!("page" in changes)) next.delete("page");
+      const qs = next.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams]
+  );
+
+  // Debounce typing into the URL.
+  useEffect(() => {
+    if (searchInput.trim() === query) return;
+    const timer = window.setTimeout(() => updateParams({ q: searchInput.trim() || null }), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, query, updateParams]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    listAdminOrders(accessToken, {
+      status: statusFilter || undefined,
+      source: sourceFilter || undefined,
+      search: query || undefined,
+      sort,
+    })
+      .then((result) => {
+        if (!cancelled) setOrders(result);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof ApiError ? copyForApiError(err, "orders") : "Something went wrong, try again.");
+        setOrders(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, statusFilter, sourceFilter, query, sort, reloadToken]);
+
+  const totalPages = orders ? Math.max(1, Math.ceil(orders.length / PAGE_SIZE)) : 1;
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = useMemo(
+    () => (orders ? orders.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : []),
+    [orders, currentPage]
+  );
+
   const queueViewActive = statusFilter === "pending_confirmation" && sort === "oldest";
 
   function toggleSelected(orderId: string) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(orderId)) {
-        next.delete(orderId);
-      } else {
-        next.add(orderId);
-      }
+      if (next.has(orderId)) next.delete(orderId);
+      else next.add(orderId);
       return next;
     });
   }
@@ -100,105 +179,244 @@ export default function OrdersListPage() {
     }
   }
 
-  function toggleQueueView() {
-    if (queueViewActive) {
-      setStatusFilter("");
-      setSort("newest");
-    } else {
-      setStatusFilter("pending_confirmation");
-      setSort("oldest");
-    }
-  }
+  const columns: Column<AdminOrder>[] = [
+    {
+      key: "order",
+      header: "Order",
+      cell: (order) => (
+        <span className="flex flex-col gap-0.5">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold">{order.orderNumber}</span>
+            {order.aiDraft ? <Badge tone="info">AI draft</Badge> : null}
+          </span>
+          <span className="text-xs font-normal text-muted-foreground">
+            {dateFormat.format(new Date(order.createdAt))} · {SOURCE_LABEL[order.source]}
+          </span>
+        </span>
+      ),
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (order) => (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate">{order.customerName}</span>
+          <span className="text-xs tabular-nums text-muted-foreground">{order.customerPhone}</span>
+        </span>
+      ),
+    },
+    {
+      key: "district",
+      header: "District",
+      cell: (order) => order.district,
+      hideOnMobile: true,
+      className: "hidden lg:table-cell",
+    },
+    {
+      key: "items",
+      header: "Items",
+      align: "right",
+      cell: (order) => order.items.reduce((sum, item) => sum + item.quantity, 0),
+      hideOnMobile: true,
+    },
+    {
+      key: "payment",
+      header: "Payment",
+      cell: (order) => PAYMENT_METHOD_SHORT[order.paymentMethod],
+      className: "hidden xl:table-cell",
+      hideOnMobile: true,
+    },
+    {
+      key: "total",
+      header: "Total",
+      align: "right",
+      cell: (order) => <span className="font-medium tabular-nums">{formatTaka(order.totalPoisha)}</span>,
+    },
+    {
+      key: "status",
+      header: "Status",
+      cell: (order) => <OrderStatusBadge status={order.status} />,
+    },
+    {
+      key: "risk",
+      header: "Risk",
+      cell: (order) =>
+        order.riskFlags.length > 0 ? (
+          <span className="flex flex-wrap gap-1">
+            {order.riskFlags.map((flag) => (
+              <span key={flag} title={RISK_FLAG_LABEL[flag]}>
+                <Badge tone="destructive">{RISK_FLAG_SHORT[flag]}</Badge>
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        ),
+    },
+  ];
 
-  useEffect(() => {
-    if (!accessToken) return;
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
+  const hasPacked = pageRows.some((order) => order.status === "packed");
 
-    listAdminOrders(accessToken, {
-      status: statusFilter || undefined,
-      source: sourceFilter || undefined,
-      search: search.trim() || undefined,
-      sort,
-    })
-      .then((result) => {
-        if (cancelled) return;
-        setOrders(result);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setError(err instanceof ApiError ? copyForApiError(err, "orders") : "Something went wrong, try again.");
-        setOrders(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, statusFilter, sourceFilter, search, sort, reloadToken]);
+  const chips: { key: string; label: string; clear: () => void }[] = [];
+  if (statusFilter)
+    chips.push({ key: "status", label: STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label ?? statusFilter, clear: () => updateParams({ status: null }) });
+  if (sourceFilter) chips.push({ key: "source", label: SOURCE_LABEL[sourceFilter], clear: () => updateParams({ source: null }) });
+  if (sort === "oldest") chips.push({ key: "sort", label: "Oldest first", clear: () => updateParams({ sort: null }) });
+  if (query)
+    chips.push({
+      key: "q",
+      label: `“${query}”`,
+      clear: () => {
+        setSearchInput("");
+        updateParams({ q: null });
+      },
+    });
+  const activeFilterCount = chips.filter((chip) => chip.key !== "q").length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="font-heading text-2xl text-midnight">Orders</h1>
-        <p className="mt-1 text-sm text-midnight/70">
-          List, filter, search and action every order — confirm or cancel from the detail screen.
-        </p>
+    <div className="flex flex-col gap-5">
+      <PageHeading
+        title="Orders"
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              queueViewActive
+                ? updateParams({ status: null, sort: null })
+                : updateParams({ status: "pending_confirmation", sort: "oldest" })
+            }
+            aria-pressed={queueViewActive}
+            className={`inline-flex min-h-[44px] items-center rounded-lg border px-4 text-sm font-semibold shadow-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+              queueViewActive ? "border-foreground/30 bg-foreground/[0.07] text-foreground" : "border-border bg-card text-foreground hover:bg-muted"
+            }`}
+          >
+            Confirmation queue
+          </button>
+        }
+      />
+
+      <div className="flex flex-col gap-3">
+        <div className="flex gap-3">
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search order number, phone or name"
+            aria-label="Search orders"
+            className={`${CONTROL} min-w-0 flex-1`}
+          />
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            aria-haspopup="dialog"
+            className={BUTTON_CLASSES.secondary}
+          >
+            <Icon name="filter" className="h-4 w-4" />
+            Filter
+            {activeFilterCount > 0 ? (
+              <span className="rounded-full bg-foreground px-1.5 text-xs tabular-nums text-card">{activeFilterCount}</span>
+            ) : null}
+          </button>
+        </div>
+        {chips.length > 0 ? (
+          <ul className="flex flex-wrap gap-2" aria-label="Active filters">
+            {chips.map((chip) => (
+              <li key={chip.key}>
+                <button
+                  type="button"
+                  onClick={chip.clear}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-foreground/[0.06] pl-3 pr-2 text-sm text-foreground transition-[background-color,transform] duration-150 hover:bg-foreground/10 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {chip.label}
+                  <Icon name="close" className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="sr-only">Remove filter</span>
+                </button>
+              </li>
+            ))}
+            {chips.length > 1 ? (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    updateParams({ status: null, source: null, sort: null, q: null });
+                  }}
+                  className="min-h-[32px] px-2 text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                >
+                  Clear all
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search by order number, phone or name…"
-          aria-label="Search orders"
-          className="min-h-[44px] flex-1 rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 sm:flex-none sm:min-w-[260px]"
-        />
-        <select
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as "" | OrderStatus)}
-          aria-label="Filter by status"
-          className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40"
-        >
-          <option value="">All statuses</option>
-          {ORDER_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {STATUS_LABEL[status]}
-            </option>
-          ))}
-        </select>
-        <select
-          value={sourceFilter}
-          onChange={(event) => setSourceFilter(event.target.value as "" | OrderSource)}
-          aria-label="Filter by source"
-          className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40"
-        >
-          <option value="">All sources</option>
-          {ORDER_SOURCES.map((source) => (
-            <option key={source} value={source}>
-              {SOURCE_LABEL[source]}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={toggleQueueView}
-          aria-pressed={queueViewActive}
-          className={`min-h-[44px] rounded-lg border px-4 py-2 font-heading text-sm tracking-wide transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid ${
-            queueViewActive
-              ? "border-deep-orchid bg-deep-orchid/10 text-deep-orchid"
-              : "border-midnight/15 text-midnight hover:border-deep-orchid/50"
-          }`}
-        >
-          Queue view
-        </button>
-      </div>
+      <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter orders">
+        <div className="flex flex-col gap-6">
+          <FilterGroup
+            legend="Status"
+            name="status"
+            value={statusFilter}
+            options={STATUS_OPTIONS}
+            onChange={(value) => updateParams({ status: value || null })}
+          />
+          <FilterGroup
+            legend="Source"
+            name="source"
+            value={sourceFilter}
+            options={[{ value: "", label: "All sources" }, ...ORDER_SOURCES.map((s) => ({ value: s, label: SOURCE_LABEL[s] }))]}
+            onChange={(value) => updateParams({ source: value || null })}
+          />
+          <FilterGroup
+            legend="Sort"
+            name="sort"
+            value={sort}
+            options={[
+              { value: "newest", label: "Newest first" },
+              { value: "oldest", label: "Oldest first" },
+            ]}
+            onChange={(value) => updateParams({ sort: value === "oldest" ? "oldest" : null })}
+          />
+          <PrimaryButton type="button" onClick={() => setFiltersOpen(false)}>
+            Show {orders?.length ?? 0} orders
+          </PrimaryButton>
+        </div>
+      </Drawer>
 
-      {loading ? <LoadingState label="Loading orders…" /> : null}
+      {bulkResults ? (
+        <Panel title={`Booked ${bulkResults.filter((r) => r.success).length} of ${bulkResults.length} orders`}>
+          <ul className="flex flex-col gap-1 text-sm">
+            {bulkResults.map((result) => (
+              <li key={result.orderId} className={result.success ? "text-foreground" : "text-destructive"}>
+                {result.success
+                  ? `${result.orderId}: booked (${result.consignmentId ?? "consignment pending"})`
+                  : `${result.orderId}: ${result.error}`}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {selectedIds.size > 0 ? (
+        <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-md">
+          <p className="mr-auto text-sm font-medium text-foreground">
+            {selectedIds.size} packed order{selectedIds.size === 1 ? "" : "s"} selected
+          </p>
+          {bulkError ? (
+            <div className="basis-full">
+              <ErrorBanner message={bulkError} />
+            </div>
+          ) : null}
+          <GhostButton type="button" onClick={() => setSelectedIds(new Set())} disabled={bulkBooking}>
+            Clear
+          </GhostButton>
+          <PrimaryButton type="button" pending={bulkBooking} onClick={handleBulkBookCourier}>
+            Book courier
+          </PrimaryButton>
+        </div>
+      ) : null}
+
+      {loading ? <LoadingState label="Loading orders…" rows={8} /> : null}
 
       {!loading && error ? (
         <div className="flex flex-col items-start gap-3">
@@ -210,84 +428,82 @@ export default function OrdersListPage() {
       ) : null}
 
       {!loading && !error && orders && orders.length === 0 ? (
-        <EmptyState
-          title="No orders match"
-          message="Try a different search term, status or source."
-        />
+        <EmptyState title="No orders match" message="Try a different search term, status or source." />
       ) : null}
 
-      {bulkResults ? (
-        <div className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
-          <p className="font-heading text-sm text-midnight">
-            Booked {bulkResults.filter((r) => r.success).length} of {bulkResults.length} orders.
+      {!loading && !error && pageRows.length > 0 ? (
+        <div>
+          <p className="mb-2 text-sm text-muted-foreground tabular-nums">
+            {orders?.length} order{orders?.length === 1 ? "" : "s"}
+            {hasPacked ? " · select packed orders to book a courier in bulk" : ""}
           </p>
-          <ul className="flex flex-col gap-1 text-sm">
-            {bulkResults.map((result) => (
-              <li key={result.orderId} className={result.success ? "text-midnight" : "text-deep-orchid"}>
-                {result.success
-                  ? `${result.orderId}: booked (${result.consignmentId ?? "consignment pending"})`
-                  : `${result.orderId}: ${result.error}`}
-              </li>
-            ))}
-          </ul>
+          <DataTable
+            caption="Orders"
+            columns={columns}
+            rows={pageRows}
+            rowKey={(order) => order.id}
+            rowHref={(order) => `/orders/${order.id}`}
+            leading={
+              hasPacked
+                ? (order) =>
+                    order.status === "packed" ? (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${order.orderNumber} for courier booking`}
+                        checked={selectedIds.has(order.id)}
+                        onChange={() => toggleSelected(order.id)}
+                        className="h-5 w-5 accent-foreground"
+                      />
+                    ) : (
+                      <span className="block h-5 w-5" aria-hidden="true" />
+                    )
+                : undefined
+            }
+          />
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onPageChange={(next) => updateParams({ page: next > 1 ? String(next) : null })}
+          />
         </div>
-      ) : null}
-
-      {selectedIds.size > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-          <InfoBanner message={`${selectedIds.size} order${selectedIds.size === 1 ? "" : "s"} selected.`} />
-          {bulkError ? <ErrorBanner message={bulkError} /> : null}
-          <PrimaryButton type="button" pending={bulkBooking} onClick={handleBulkBookCourier}>
-            Book courier
-          </PrimaryButton>
-          <GhostButton type="button" onClick={() => setSelectedIds(new Set())} disabled={bulkBooking}>
-            Clear selection
-          </GhostButton>
-        </div>
-      ) : null}
-
-      {!loading && !error && orders && orders.length > 0 ? (
-        <ul className="divide-y divide-midnight/10 rounded-lg border border-midnight/10 bg-white">
-          {orders.map((order) => (
-            <li key={order.id} className="flex items-center gap-1 pl-3">
-              {order.status === "packed" ? (
-                <input
-                  type="checkbox"
-                  aria-label={`Select ${order.orderNumber} for bulk courier booking`}
-                  checked={selectedIds.has(order.id)}
-                  onChange={() => toggleSelected(order.id)}
-                  className="h-5 w-5 shrink-0 accent-deep-orchid"
-                />
-              ) : (
-                <span className="inline-block h-5 w-5 shrink-0" aria-hidden="true" />
-              )}
-              <Link
-                href={`/orders/${order.id}`}
-                className="flex min-h-[64px] flex-1 flex-col gap-2 px-3 py-4 transition hover:bg-petal focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-deep-orchid sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-heading text-base text-midnight">{order.orderNumber}</p>
-                    {order.aiDraft ? (
-                      <span className="inline-flex min-h-[20px] items-center rounded-full bg-violet/15 px-2 py-0.5 text-[11px] font-heading tracking-wide text-violet">
-                        AI draft
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="truncate text-xs text-midnight/50">
-                    {order.customerName} · {SOURCE_LABEL[order.source]} ·{" "}
-                    {new Date(order.createdAt).toLocaleString()}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="font-heading text-sm text-midnight">{formatTaka(order.totalPoisha)}</span>
-                  <OrderStatusBadge status={order.status} />
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
       ) : null}
     </div>
+  );
+}
+
+function FilterGroup<V extends string>({
+  legend,
+  name,
+  value,
+  options,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  value: V;
+  options: readonly { value: V; label: string }[];
+  onChange: (value: V) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-[13px] font-medium text-muted-foreground">{legend}</legend>
+      <div className="flex flex-col">
+        {options.map((option) => (
+          <label
+            key={option.value || "all"}
+            className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg px-2 text-sm text-foreground transition-colors duration-150 hover:bg-foreground/[0.04]"
+          >
+            <input
+              type="radio"
+              name={name}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+              className="h-4 w-4 accent-foreground"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

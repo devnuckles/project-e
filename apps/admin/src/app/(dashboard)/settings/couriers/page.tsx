@@ -111,9 +111,9 @@ export default function CourierDistrictDefaultsPage() {
       {state.status === "loading" ? <LoadingState label="Loading courier settings…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner or Manager access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner or Manager access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Courier settings are limited to Owner and Manager accounts. Ask one of them if you need access.
           </p>
         </div>
@@ -139,11 +139,11 @@ export default function CourierDistrictDefaultsPage() {
               {state.defaults.map((entry) => (
                 <li
                   key={entry.district}
-                  className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div>
-                    <p className="font-heading text-base text-midnight">{entry.district}</p>
-                    <p className="mt-1 text-xs text-midnight/40">Last changed {new Date(entry.updatedAt).toLocaleString()}</p>
+                    <p className="font-heading text-base font-semibold text-foreground">{entry.district}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Last changed {new Date(entry.updatedAt).toLocaleString()}</p>
                   </div>
                   <div className="max-w-[200px]">
                     <SelectField
@@ -164,7 +164,7 @@ export default function CourierDistrictDefaultsPage() {
             </ul>
           )}
 
-          <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm sm:flex-row sm:items-end sm:gap-4">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-end sm:gap-4">
             <div className="flex-1">
               <Field
                 label="Add a district"

@@ -1,55 +1,39 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { formatTaka } from "@queens-export/shared";
 import { useAuth } from "@/lib/auth-context";
-import {
-  ApiError,
-  cancelAdminOrder,
-  confirmAdminOrder,
-  getAdminOrder,
-  type AdminOrderDetail,
-  type RiskFlag,
-} from "@/lib/api-client";
+import { ApiError, cancelAdminOrder, confirmAdminOrder, getAdminOrder, type AdminOrderDetail } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
 import { ConfirmDialog } from "../../_components/confirm-dialog";
-import { DangerButton, ErrorBanner, InfoBanner, LoadingState, PageHeading, PrimaryButton, TextArea } from "../../_components/ui";
+import { Icon } from "../../_components/icons";
+import {
+  Badge,
+  Breadcrumb,
+  DangerButton,
+  ErrorBanner,
+  InfoBanner,
+  LinkButton,
+  LoadingState,
+  Panel,
+  PrimaryButton,
+  TextArea,
+} from "../../_components/ui";
 import { CourierSection } from "../_components/courier-section";
+import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS_LABEL, RISK_FLAG_LABEL, SOURCE_LABEL } from "../_components/labels";
 import { OrderStatusBadge } from "../_components/status-badge";
 
-const SOURCE_LABEL: Record<AdminOrderDetail["source"], string> = {
-  website: "Website",
-  messenger: "Messenger",
-  whatsapp: "WhatsApp",
-  instagram: "Instagram",
-  ai_agent: "AI agent",
-  staff: "Staff",
-};
+const CRUMBS = [{ label: "Orders", href: "/orders" }] as const;
 
-const PAYMENT_METHOD_LABEL: Record<AdminOrderDetail["paymentMethod"], string> = {
-  cod: "Cash on delivery",
-  online: "Online payment",
-  advance_cod: "Advance + cash on delivery",
-};
-
-const PAYMENT_STATUS_LABEL: Record<AdminOrderDetail["paymentStatus"], string> = {
-  unpaid: "Unpaid",
-  advance_paid: "Advance paid",
-  paid: "Paid",
-  failed: "Failed",
-};
-
-const RISK_FLAG_LABEL: Record<RiskFlag, string> = {
-  duplicate_order: "Duplicate order",
-  blocklisted_phone: "Blocklisted phone",
-  incomplete_address: "Incomplete address",
-  first_time_high_value_order_outside_dhaka: "First-time high-value order outside Dhaka",
-};
-
-const backLinkClass =
-  "inline-flex min-h-[44px] items-center rounded-lg border border-midnight/20 px-4 py-2 font-heading text-sm tracking-wide text-midnight transition hover:border-deep-orchid hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid";
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
+      <dd className="text-sm text-foreground">{children}</dd>
+    </div>
+  );
+}
 
 export default function OrderDetailPage() {
   const { accessToken } = useAuth();
@@ -130,204 +114,195 @@ export default function OrderDetailPage() {
     }
   }
 
-  if (loading) {
+  if (loading && !order) {
     return (
-      <div className="mx-auto max-w-2xl">
-        <LoadingState label="Loading order…" />
+      <div>
+        <Breadcrumb items={CRUMBS} />
+        <LoadingState label="Loading order…" rows={6} />
       </div>
     );
   }
 
   if (loadError || !order) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="flex flex-col items-start gap-4">
+        <Breadcrumb items={CRUMBS} />
         <ErrorBanner message={loadError ?? "Something went wrong, try again."} />
-        <div className="mt-4">
-          <Link href="/orders" className={backLinkClass}>
-            Back to orders
-          </Link>
-        </div>
+        <LinkButton href="/orders" variant="secondary">
+          Back to orders
+        </LinkButton>
       </div>
     );
   }
 
   const canConfirm = order.status === "pending_confirmation";
   const canCancel = order.status === "pending_confirmation" || order.status === "confirmed";
+  const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <PageHeading title={order.orderNumber} />
-          <OrderStatusBadge status={order.status} />
-          {order.aiDraft ? (
-            <span className="inline-flex min-h-[28px] items-center rounded-full bg-violet/15 px-3 py-1 font-heading text-xs tracking-wide text-violet">
-              AI draft
-            </span>
-          ) : null}
+    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-6">
+      <div>
+        <Breadcrumb items={CRUMBS} />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground">{order.orderNumber}</h1>
+              <OrderStatusBadge status={order.status} />
+              {order.aiDraft ? <Badge tone="info">AI draft</Badge> : null}
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Placed {new Date(order.createdAt).toLocaleString("en-GB")} via {SOURCE_LABEL[order.source]}
+            </p>
+          </div>
         </div>
-        <Link href="/orders" className={backLinkClass}>
-          Back to orders
-        </Link>
       </div>
 
-      {notice ? (
-        <div className="mb-4">
-          <InfoBanner message={notice} />
-        </div>
-      ) : null}
-      {confirmError ? (
-        <div className="mb-4">
-          <ErrorBanner message={confirmError} />
-        </div>
-      ) : null}
+      {notice ? <InfoBanner message={notice} /> : null}
+      {confirmError ? <ErrorBanner message={confirmError} /> : null}
 
-      {canConfirm || canCancel ? (
-        <div className="mb-8 flex flex-wrap gap-3">
-          {canConfirm ? (
-            <PrimaryButton type="button" pending={confirming} onClick={handleConfirm}>
-              Confirm order
-            </PrimaryButton>
+      {canConfirm || canCancel || order.riskFlags.length > 0 ? (
+        <section
+          aria-label="Order actions"
+          className={`flex flex-col gap-4 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 ${
+            order.riskFlags.length > 0 ? "border-destructive/30 bg-destructive/5" : "border-border bg-card"
+          }`}
+        >
+          {order.riskFlags.length > 0 ? (
+            <div className="flex min-w-0 items-start gap-3">
+              <Icon name="alert" className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-foreground">Check before confirming</p>
+                <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Risk flags">
+                  {order.riskFlags.map((flag) => (
+                    <li key={flag}>
+                      <Badge tone="destructive">{RISK_FLAG_LABEL[flag]}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">No risk flags on this order.</p>
+          )}
+          {canConfirm || canCancel ? (
+            <div className="flex shrink-0 flex-wrap gap-3">
+              {canCancel ? (
+                <DangerButton type="button" onClick={openCancelDialog}>
+                  Cancel order
+                </DangerButton>
+              ) : null}
+              {canConfirm ? (
+                <PrimaryButton type="button" pending={confirming} onClick={handleConfirm}>
+                  Confirm order
+                </PrimaryButton>
+              ) : null}
+            </div>
           ) : null}
-          {canCancel ? (
-            <DangerButton type="button" onClick={openCancelDialog}>
-              Cancel order
-            </DangerButton>
-          ) : null}
-        </div>
-      ) : null}
-
-      {order.cancelledReason ? (
-        <section className="mb-8">
-          <h2 className="mb-2 font-heading text-lg text-midnight">Cancellation reason</h2>
-          <p className="rounded-lg bg-petal px-4 py-3 text-sm text-midnight">{order.cancelledReason}</p>
         </section>
       ) : null}
 
-      <section className="mb-8">
-        <h2 className="mb-4 font-heading text-lg text-midnight">Items</h2>
-        <div className="overflow-x-auto rounded-lg border border-midnight/10">
-          <table className="w-full min-w-[480px] text-left text-sm">
-            <thead className="bg-petal text-xs uppercase tracking-wide text-midnight/60">
-              <tr>
-                <th className="px-4 py-3 font-heading">SKU</th>
-                <th className="px-4 py-3 font-heading">Size</th>
-                <th className="px-4 py-3 font-heading">Qty</th>
-                <th className="px-4 py-3 font-heading">Unit price</th>
-                <th className="px-4 py-3 font-heading">Line total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-midnight/10">
-              {order.items.map((item) => (
-                <tr key={`${item.sku}-${item.size}`}>
-                  <td className="px-4 py-3">{item.sku}</td>
-                  <td className="px-4 py-3">{item.size}</td>
-                  <td className="px-4 py-3">{item.quantity}</td>
-                  <td className="px-4 py-3">{formatTaka(item.unitPricePoisha)}</td>
-                  <td className="px-4 py-3">{formatTaka(item.lineTotalPoisha)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+          {order.cancelledReason ? (
+            <Panel title="Cancellation reason">
+              <p className="text-sm text-foreground">{order.cancelledReason}</p>
+            </Panel>
+          ) : null}
+
+          <Panel title="Items" description={`${itemCount} item${itemCount === 1 ? "" : "s"}`} flush>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[480px] text-left text-sm">
+                <thead className="border-y border-border text-xs font-medium text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="px-5 py-3">SKU</th>
+                    <th scope="col" className="px-5 py-3">Size</th>
+                    <th scope="col" className="px-5 py-3 text-right">Qty</th>
+                    <th scope="col" className="px-5 py-3 text-right">Unit price</th>
+                    <th scope="col" className="px-5 py-3 text-right">Line total</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {order.items.map((item) => (
+                    <tr key={`${item.sku}-${item.size}`}>
+                      <td className="px-5 py-3 font-medium text-foreground">{item.sku}</td>
+                      <td className="px-5 py-3 text-foreground">{item.size}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{item.quantity}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{formatTaka(item.unitPricePoisha)}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{formatTaka(item.lineTotalPoisha)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <dl className="flex flex-col gap-1.5 border-t border-border px-5 py-4 text-sm">
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Subtotal</dt>
+                <dd className="tabular-nums text-foreground">{formatTaka(order.subtotalPoisha)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Delivery charge</dt>
+                <dd className="tabular-nums text-foreground">{formatTaka(order.deliveryChargePoisha)}</dd>
+              </div>
+              {order.couponCode ? (
+                <div className="flex justify-between">
+                  <dt className="text-muted-foreground">Coupon ({order.couponCode})</dt>
+                  <dd className="tabular-nums text-foreground">-{formatTaka(order.discountPoisha)}</dd>
+                </div>
+              ) : null}
+              <div className="mt-1 flex justify-between border-t border-border pt-2.5 text-base font-semibold">
+                <dt className="text-foreground">Total</dt>
+                <dd className="tabular-nums text-foreground">{formatTaka(order.totalPoisha)}</dd>
+              </div>
+            </dl>
+          </Panel>
+
+          {accessToken ? <CourierSection orderId={order.id} orderStatus={order.status} accessToken={accessToken} /> : null}
         </div>
-        <dl className="mt-4 flex flex-col gap-1 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-midnight/60">Subtotal</dt>
-            <dd className="text-midnight">{formatTaka(order.subtotalPoisha)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-midnight/60">Delivery charge</dt>
-            <dd className="text-midnight">{formatTaka(order.deliveryChargePoisha)}</dd>
-          </div>
-          {order.couponCode ? (
-            <div className="flex justify-between">
-              <dt className="text-midnight/60">Coupon ({order.couponCode})</dt>
-              <dd className="text-midnight">-{formatTaka(order.discountPoisha)}</dd>
-            </div>
-          ) : null}
-          <div className="flex justify-between font-heading text-base">
-            <dt className="text-midnight">Total</dt>
-            <dd className="text-midnight">{formatTaka(order.totalPoisha)}</dd>
-          </div>
-        </dl>
-      </section>
 
-      <section className="mb-8">
-        <h2 className="mb-4 font-heading text-lg text-midnight">Customer</h2>
-        <dl className="flex flex-col gap-2 text-sm">
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-midnight/50">Name</dt>
-            <dd className="text-midnight">{order.customerName}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-midnight/50">Phone</dt>
-            <dd>
-              <a href={`tel:${order.customerPhone}`} className="text-deep-orchid underline-offset-2 hover:underline">
-                {order.customerPhone}
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-midnight/50">Address</dt>
-            <dd className="text-midnight">
-              {order.addressLine}, {order.thana}, {order.district} ({order.deliveryZone})
-            </dd>
-          </div>
-        </dl>
-      </section>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Panel title="Customer">
+            <dl className="flex flex-col gap-3">
+              <DetailRow label="Name">{order.customerName}</DetailRow>
+              <DetailRow label="Phone">
+                <a href={`tel:${order.customerPhone}`} className="tabular-nums text-foreground underline underline-offset-2 hover:text-primary">
+                  {order.customerPhone}
+                </a>
+              </DetailRow>
+              <DetailRow label="Address">
+                {order.addressLine}, {order.thana}, {order.district}
+              </DetailRow>
+              <DetailRow label="Delivery zone">{order.deliveryZone}</DetailRow>
+            </dl>
+          </Panel>
 
-      <section className="mb-8">
-        <h2 className="mb-4 font-heading text-lg text-midnight">Payment</h2>
-        <dl className="flex flex-col gap-2 text-sm">
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-midnight/50">Method</dt>
-            <dd className="text-midnight">{PAYMENT_METHOD_LABEL[order.paymentMethod]}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-midnight/50">Status</dt>
-            <dd className="text-midnight">{PAYMENT_STATUS_LABEL[order.paymentStatus]}</dd>
-          </div>
-          {order.advancePaidPoisha > 0 ? (
-            <div>
-              <dt className="text-xs uppercase tracking-wide text-midnight/50">Advance paid</dt>
-              <dd className="text-midnight">{formatTaka(order.advancePaidPoisha)}</dd>
-            </div>
-          ) : null}
-        </dl>
-      </section>
+          <Panel title="Payment">
+            <dl className="flex flex-col gap-3">
+              <DetailRow label="Method">{PAYMENT_METHOD_LABEL[order.paymentMethod]}</DetailRow>
+              <DetailRow label="Status">{PAYMENT_STATUS_LABEL[order.paymentStatus]}</DetailRow>
+              {order.advancePaidPoisha > 0 ? (
+                <DetailRow label="Advance paid">
+                  <span className="tabular-nums">{formatTaka(order.advancePaidPoisha)}</span>
+                </DetailRow>
+              ) : null}
+            </dl>
+          </Panel>
 
-      {order.riskFlags.length > 0 ? (
-        <section className="mb-8">
-          <h2 className="mb-4 font-heading text-lg text-midnight">Risk flags</h2>
-          <div className="flex flex-wrap gap-2">
-            {order.riskFlags.map((flag) => (
-              <span
-                key={flag}
-                className="inline-flex min-h-[28px] items-center rounded-full bg-deep-orchid/10 px-3 py-1 text-xs font-heading tracking-wide text-deep-orchid"
-              >
-                {RISK_FLAG_LABEL[flag]}
-              </span>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <section className="mb-8">
-        <h2 className="mb-4 font-heading text-lg text-midnight">Source</h2>
-        <p className="text-sm text-midnight">
-          {SOURCE_LABEL[order.source]}
-          {order.aiDraft ? " · AI-drafted" : ""}
-        </p>
-      </section>
-
-      {accessToken ? <CourierSection orderId={order.id} orderStatus={order.status} accessToken={accessToken} /> : null}
+          <Panel title="Source">
+            <p className="text-sm text-foreground">
+              {SOURCE_LABEL[order.source]}
+              {order.aiDraft ? " · AI-drafted" : ""}
+            </p>
+          </Panel>
+        </div>
+      </div>
 
       <ConfirmDialog
         open={cancelOpen}
-        title="Cancel this order?"
+        title={`Cancel order ${order.orderNumber}?`}
         description="This releases any reserved stock and cannot be undone. A reason is required."
         confirmLabel="Cancel order"
         cancelLabel="Keep order"
+        destructive
         pending={cancelling}
         error={cancelError}
         confirmDisabled={!cancelReason.trim()}

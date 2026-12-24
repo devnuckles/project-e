@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import {
   ApiError,
@@ -19,20 +18,32 @@ import {
 import { copyForApiError } from "@/lib/api-errors";
 import { productFormSchema, type ProductFormInput } from "@/lib/validation";
 import {
+  BUTTON_CLASSES,
+  Breadcrumb,
   CheckboxField,
   ErrorBanner,
   Field,
   GhostButton,
+  LinkButton,
   LoadingState,
-  PageHeading,
+  Panel,
   PrimaryButton,
   SelectField,
+  StickyActionBar,
+  Tabs,
   TextArea,
+  useToast,
 } from "../../_components/ui";
 import { StatusBadge } from "../_components/status-badge";
 import { AddVariantForm } from "../_components/add-variant-form";
 import { ProductImages } from "../_components/product-images";
 import { VariantRow } from "../_components/variant-row";
+
+type TabKey = "details" | "images" | "variants" | "seo";
+
+const SEO_FIELDS: readonly (keyof ProductFormInput)[] = ["metaTitleBn", "metaTitleEn", "metaDescriptionBn", "metaDescriptionEn"];
+const CRUMBS = [{ label: "Products", href: "/products" }] as const;
+const LEAVE_MESSAGE = "You have unsaved changes. Leave without saving?";
 
 function toFormState(product: AdminProduct): ProductFormInput {
   return {
@@ -58,11 +69,48 @@ function toFormState(product: AdminProduct): ProductFormInput {
   };
 }
 
+function sameForm(a: ProductFormInput | null, b: ProductFormInput | null): boolean {
+  if (!a || !b) return a === b;
+  return (Object.keys(a) as (keyof ProductFormInput)[]).every((key) => a[key] === b[key]);
+}
+
+/**
+ * Warns before leaving with unsaved edits: the browser prompt on reload/close,
+ * and a confirm on in-app link clicks (the App Router has no route-change
+ * event to hook, so this intercepts anchor clicks in the capture phase).
+ */
+function useUnsavedChangesGuard(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    function onClick(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      const anchor = (event.target as Element | null)?.closest?.("a[href]");
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank") return;
+      if (anchor.origin !== window.location.origin || anchor.pathname === window.location.pathname) return;
+      if (!window.confirm(LEAVE_MESSAGE)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [dirty]);
+}
+
 export default function ProductDetailPage() {
   const { accessToken } = useAuth();
   const params = useParams<{ id: string }>();
   const productId = params.id;
 
+  const [tab, setTab] = useState<TabKey>("details");
   const [categories, setCategories] = useState<Category[]>([]);
   const [product, setProduct] = useState<AdminProduct | null>(null);
   const [variants, setVariants] = useState<AdminVariant[]>([]);
@@ -71,32 +119,48 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState<ProductFormInput | null>(null);
+  const [baseline, setBaseline] = useState<ProductFormInput | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof ProductFormInput, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [publishError, setPublishError] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
 
   const [addingVariant, setAddingVariant] = useState(false);
+  const [toast, showToast] = useToast();
 
-  const load = useCallback(() => {
-    if (!accessToken) return;
-    setLoading(true);
-    setLoadError(null);
-    getAdminProduct(accessToken, productId)
-      .then((result) => {
-        setProduct(result.product);
-        setVariants(result.variants);
-        setImages(result.images);
-        setForm(toFormState(result.product));
-      })
-      .catch((error) => {
-        setLoadError(error instanceof ApiError ? copyForApiError(error, "catalog") : "Something went wrong, try again.");
-      })
-      .finally(() => setLoading(false));
-  }, [accessToken, productId]);
+  const dirty = !sameForm(form, baseline);
+  useUnsavedChangesGuard(dirty);
+
+  // Image/variant edits reload the product too; keep any unsaved form edits
+  // rather than overwriting them with the server copy.
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+
+  const load = useCallback(
+    (options: { resetForm?: boolean } = {}) => {
+      if (!accessToken) return;
+      setLoading(true);
+      setLoadError(null);
+      getAdminProduct(accessToken, productId)
+        .then((result) => {
+          setProduct(result.product);
+          setVariants(result.variants);
+          setImages(result.images);
+          const fresh = toFormState(result.product);
+          setBaseline(fresh);
+          if (options.resetForm || !dirtyRef.current) setForm(fresh);
+        })
+        .catch((error) => {
+          setLoadError(error instanceof ApiError ? copyForApiError(error, "catalog") : "Something went wrong, try again.");
+        })
+        .finally(() => setLoading(false));
+    },
+    [accessToken, productId]
+  );
+
+  const reload = useCallback(() => load(), [load]);
 
   useEffect(() => {
     listCategories()
@@ -105,27 +169,26 @@ export default function ProductDetailPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    load({ resetForm: true });
   }, [load]);
 
   function update<K extends keyof ProductFormInput>(key: K, value: string) {
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
-    setSavedAt(null);
   }
 
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleSubmit(event?: React.FormEvent) {
+    event?.preventDefault();
     if (!accessToken || !form) return;
     setFormError(null);
 
     const parsed = productFormSchema.safeParse(form);
     if (!parsed.success) {
-      const errors = parsed.error.flatten().fieldErrors;
-      setFieldErrors(
-        Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v?.[0]])) as Partial<
-          Record<keyof ProductFormInput, string>
-        >
-      );
+      const errors = Object.fromEntries(
+        Object.entries(parsed.error.flatten().fieldErrors).map(([k, v]) => [k, v?.[0]])
+      ) as Partial<Record<keyof ProductFormInput, string>>;
+      setFieldErrors(errors);
+      const keys = Object.keys(errors) as (keyof ProductFormInput)[];
+      setTab(keys.length > 0 && keys.every((k) => SEO_FIELDS.includes(k)) ? "seo" : "details");
       return;
     }
     setFieldErrors({});
@@ -153,8 +216,10 @@ export default function ProductDetailPage() {
         metaDescriptionBn: data.metaDescriptionBn || undefined,
         metaDescriptionEn: data.metaDescriptionEn || undefined,
       });
-      setSavedAt(Date.now());
-      load();
+      // Mark clean straight away so the guard doesn't fire while reloading.
+      setBaseline(form);
+      showToast("Product saved");
+      load({ resetForm: true });
     } catch (error) {
       setFormError(error instanceof ApiError ? copyForApiError(error, "catalog") : "Something went wrong, try again.");
     } finally {
@@ -169,8 +234,10 @@ export default function ProductDetailPage() {
     try {
       if (product.status === "published") {
         await unpublishAdminProduct(accessToken, productId);
+        showToast("Product unpublished");
       } else {
         await publishAdminProduct(accessToken, productId);
+        showToast("Product published");
       }
       load();
     } catch (error) {
@@ -182,183 +249,225 @@ export default function ProductDetailPage() {
     }
   }
 
-  const backToProductsLinkClass =
-    "inline-flex min-h-[44px] items-center rounded-lg border border-midnight/20 px-4 py-2 font-heading text-sm tracking-wide text-midnight transition hover:border-deep-orchid hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid";
-
-  if (loading) {
+  if (loading && !product) {
     return (
-      <div className="mx-auto max-w-2xl">
-        <LoadingState label="Loading product…" />
+      <div>
+        <Breadcrumb items={CRUMBS} />
+        <LoadingState label="Loading product…" rows={6} />
       </div>
     );
   }
 
-  if (loadError || !product || !form) {
+  if (!product || !form) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="flex flex-col items-start gap-4">
+        <Breadcrumb items={CRUMBS} />
         <ErrorBanner message={loadError ?? "Something went wrong, try again."} />
-        <div className="mt-4">
-          <Link href="/products" className={backToProductsLinkClass}>
-            Back to products
-          </Link>
-        </div>
+        <LinkButton href="/products" variant="secondary">
+          Back to products
+        </LinkButton>
       </div>
     );
   }
+
+  const title = product.titleEn || product.titleBn || product.slug;
+  const activeVariants = variants.filter((v) => v.active).length;
+  const detailsHaveErrors = Object.keys(fieldErrors).some((k) => !SEO_FIELDS.includes(k as keyof ProductFormInput));
+  const seoHasErrors = Object.keys(fieldErrors).some((k) => SEO_FIELDS.includes(k as keyof ProductFormInput));
+  const errorDot = <span className="h-1.5 w-1.5 rounded-full bg-destructive" aria-label="has errors" />;
+  const countBadge = (n: number) => (
+    <span className="rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">{n}</span>
+  );
+  const formTab = tab === "details" || tab === "seo";
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <PageHeading title={product.titleEn || product.titleBn || product.slug} />
-        <StatusBadge status={product.status} />
-      </div>
-
-      {publishError ? (
-        <div className="mb-4">
-          <ErrorBanner message={publishError} />
-        </div>
-      ) : null}
-
-      <div className="mb-8 flex flex-wrap gap-3">
-        <PrimaryButton type="button" pending={publishing} onClick={handlePublishToggle}>
-          {product.status === "published" ? "Unpublish" : "Publish"}
-        </PrimaryButton>
-        <Link href="/products" className={backToProductsLinkClass}>
-          Back to products
-        </Link>
-      </div>
-
-      <section className="mb-10">
-        <h2 className="mb-4 font-heading text-lg text-midnight">Details</h2>
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-          {formError ? <ErrorBanner message={formError} /> : null}
-          {savedAt ? <p className="text-sm text-deep-orchid">Saved.</p> : null}
-
-          <Field
-            label="URL slug"
-            value={form.slug}
-            onChange={(e) => update("slug", e.target.value)}
-            error={fieldErrors.slug}
-            hint={product.status === "published" ? "Published — unpublish first to change the slug." : undefined}
-            disabled={submitting || product.status === "published"}
-          />
-
-          <SelectField
-            label="Category"
-            value={form.categoryId}
-            onChange={(e) => update("categoryId", e.target.value)}
-            error={fieldErrors.categoryId}
-            disabled={submitting}
+    <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-6">
+      {toast}
+      <div>
+        <Breadcrumb items={CRUMBS} />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="min-w-0 break-words font-heading text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+            <StatusBadge status={product.status} />
+          </div>
+          <button
+            type="button"
+            className={product.status === "published" ? BUTTON_CLASSES.secondary : BUTTON_CLASSES.primary}
+            disabled={publishing}
+            onClick={handlePublishToggle}
           >
-            <option value="">Choose a category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nameEn || c.nameBn}
-              </option>
-            ))}
-          </SelectField>
+            {publishing ? "Please wait…" : product.status === "published" ? "Unpublish" : "Publish"}
+          </button>
+        </div>
+      </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Title (English)" value={form.titleEn} onChange={(e) => update("titleEn", e.target.value)} disabled={submitting} />
-            <Field label="Title (Bangla)" value={form.titleBn} onChange={(e) => update("titleBn", e.target.value)} disabled={submitting} />
-          </div>
+      {publishError ? <ErrorBanner message={publishError} /> : null}
+      {loadError ? <ErrorBanner message={loadError} /> : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextArea
-              label="Description (English)"
-              value={form.descriptionEn}
-              onChange={(e) => update("descriptionEn", e.target.value)}
-              disabled={submitting}
-            />
-            <TextArea
-              label="Description (Bangla)"
-              value={form.descriptionBn}
-              onChange={(e) => update("descriptionBn", e.target.value)}
-              disabled={submitting}
-            />
-          </div>
+      <Tabs<TabKey>
+        label="Product sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "details", label: "Details", badge: detailsHaveErrors ? errorDot : undefined },
+          { value: "images", label: "Images", badge: countBadge(images.length) },
+          { value: "variants", label: "Variants", badge: countBadge(activeVariants) },
+          { value: "seo", label: "SEO", badge: seoHasErrors ? errorDot : undefined },
+        ]}
+      />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Fit" value={form.fit} onChange={(e) => update("fit", e.target.value)} disabled={submitting} />
-            <Field
-              label="Fabric composition"
-              value={form.fabricComposition}
-              onChange={(e) => update("fabricComposition", e.target.value)}
-              disabled={submitting}
-            />
-          </div>
+      <form id="product-form" onSubmit={handleSubmit} noValidate className={formTab ? "flex flex-col gap-6" : "hidden"}>
+        {formError ? <ErrorBanner message={formError} /> : null}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Fabric weight (gsm)"
-              inputMode="numeric"
-              value={form.fabricWeightGsm}
-              onChange={(e) => update("fabricWeightGsm", e.target.value)}
-              error={fieldErrors.fabricWeightGsm}
-              disabled={submitting}
-            />
-            <Field label="QC date" type="date" value={form.qcDate} onChange={(e) => update("qcDate", e.target.value)} disabled={submitting} />
-          </div>
+        <div className={tab === "details" ? "flex flex-col gap-6" : "hidden"}>
+          <Panel title="Basics">
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Title (English)"
+                  value={form.titleEn}
+                  onChange={(e) => update("titleEn", e.target.value)}
+                  disabled={submitting}
+                />
+                <Field
+                  label="Title (Bangla)"
+                  value={form.titleBn}
+                  onChange={(e) => update("titleBn", e.target.value)}
+                  disabled={submitting}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="URL slug"
+                  value={form.slug}
+                  onChange={(e) => update("slug", e.target.value)}
+                  error={fieldErrors.slug}
+                  hint={product.status === "published" ? "Published — unpublish first to change the slug." : undefined}
+                  disabled={submitting || product.status === "published"}
+                />
+                <SelectField
+                  label="Category"
+                  value={form.categoryId}
+                  onChange={(e) => update("categoryId", e.target.value)}
+                  error={fieldErrors.categoryId}
+                  disabled={submitting}
+                >
+                  <option value="">Choose a category</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nameEn || c.nameBn}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextArea
+                  label="Description (English)"
+                  rows={5}
+                  value={form.descriptionEn}
+                  onChange={(e) => update("descriptionEn", e.target.value)}
+                  disabled={submitting}
+                />
+                <TextArea
+                  label="Description (Bangla)"
+                  rows={5}
+                  value={form.descriptionBn}
+                  onChange={(e) => update("descriptionBn", e.target.value)}
+                  disabled={submitting}
+                />
+              </div>
+              <CheckboxField
+                label="Bestseller"
+                hint="Set this only when real sales back it up, never as a guess."
+                checked={form.featured === "true"}
+                onChange={(e) => update("featured", e.target.checked ? "true" : "")}
+                disabled={submitting}
+              />
+            </div>
+          </Panel>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Shipping weight (grams)"
-              inputMode="numeric"
-              value={form.shippingWeightGrams}
-              onChange={(e) => update("shippingWeightGrams", e.target.value)}
-              error={fieldErrors.shippingWeightGrams}
-              hint="Used to calculate per-kg delivery charges. Leave blank to use the store default."
-              disabled={submitting}
-            />
-          </div>
+          <Panel title="Fabric and fit">
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Fit" value={form.fit} onChange={(e) => update("fit", e.target.value)} disabled={submitting} />
+                <Field
+                  label="Fabric composition"
+                  value={form.fabricComposition}
+                  onChange={(e) => update("fabricComposition", e.target.value)}
+                  disabled={submitting}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Fabric weight (gsm)"
+                  inputMode="numeric"
+                  value={form.fabricWeightGsm}
+                  onChange={(e) => update("fabricWeightGsm", e.target.value)}
+                  error={fieldErrors.fabricWeightGsm}
+                  disabled={submitting}
+                />
+                <Field
+                  label="Shipping weight (grams)"
+                  inputMode="numeric"
+                  value={form.shippingWeightGrams}
+                  onChange={(e) => update("shippingWeightGrams", e.target.value)}
+                  error={fieldErrors.shippingWeightGrams}
+                  hint="Used for per-kg delivery charges. Leave blank to use the store default."
+                  disabled={submitting}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextArea
+                  label="Care notes (English)"
+                  value={form.careNotesEn}
+                  onChange={(e) => update("careNotesEn", e.target.value)}
+                  disabled={submitting}
+                />
+                <TextArea
+                  label="Care notes (Bangla)"
+                  value={form.careNotesBn}
+                  onChange={(e) => update("careNotesBn", e.target.value)}
+                  disabled={submitting}
+                />
+              </div>
+            </div>
+          </Panel>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextArea
-              label="Care notes (English)"
-              value={form.careNotesEn}
-              onChange={(e) => update("careNotesEn", e.target.value)}
-              disabled={submitting}
-            />
-            <TextArea
-              label="Care notes (Bangla)"
-              value={form.careNotesBn}
-              onChange={(e) => update("careNotesBn", e.target.value)}
-              disabled={submitting}
-            />
-          </div>
+          <Panel title="Quality check">
+            <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
+              <Field
+                label="QC date"
+                type="date"
+                value={form.qcDate}
+                onChange={(e) => update("qcDate", e.target.value)}
+                disabled={submitting}
+              />
+              <TextArea
+                label="QC stitching notes"
+                value={form.qcStitchingNotes}
+                onChange={(e) => update("qcStitchingNotes", e.target.value)}
+                disabled={submitting}
+              />
+            </div>
+          </Panel>
+        </div>
 
-          <TextArea
-            label="QC stitching notes"
-            value={form.qcStitchingNotes}
-            onChange={(e) => update("qcStitchingNotes", e.target.value)}
-            disabled={submitting}
-          />
-
-          <CheckboxField
-            label="Bestseller"
-            hint="specs/merchandising.md #1 — set this only when real sales back it up, never a guess."
-            checked={form.featured === "true"}
-            onChange={(e) => update("featured", e.target.checked ? "true" : "")}
-            disabled={submitting}
-          />
-
-          <div className="border-t border-midnight/10 pt-4">
-            <h3 className="mb-3 font-heading text-sm uppercase tracking-wide text-midnight/70">
-              Search &amp; social preview
-            </h3>
+        <div className={tab === "seo" ? "" : "hidden"}>
+          <Panel title="Search and social preview" description="Leave blank to fall back to the product title and description.">
             <div className="flex flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label="Meta title (English)"
                   value={form.metaTitleEn}
                   onChange={(e) => update("metaTitleEn", e.target.value)}
-                  hint="Falls back to the product title when blank."
+                  error={fieldErrors.metaTitleEn}
                   disabled={submitting}
                 />
                 <Field
                   label="Meta title (Bangla)"
                   value={form.metaTitleBn}
                   onChange={(e) => update("metaTitleBn", e.target.value)}
+                  error={fieldErrors.metaTitleBn}
                   disabled={submitting}
                 />
               </div>
@@ -367,60 +476,90 @@ export default function ProductDetailPage() {
                   label="Meta description (English)"
                   value={form.metaDescriptionEn}
                   onChange={(e) => update("metaDescriptionEn", e.target.value)}
-                  hint="Falls back to the product description when blank."
+                  error={fieldErrors.metaDescriptionEn}
                   disabled={submitting}
                 />
                 <TextArea
                   label="Meta description (Bangla)"
                   value={form.metaDescriptionBn}
                   onChange={(e) => update("metaDescriptionBn", e.target.value)}
+                  error={fieldErrors.metaDescriptionBn}
                   disabled={submitting}
                 />
               </div>
             </div>
-          </div>
+          </Panel>
+        </div>
+      </form>
 
-          <div>
-            <PrimaryButton type="submit" pending={submitting}>
-              Save changes
-            </PrimaryButton>
-          </div>
-        </form>
-      </section>
+      {tab === "images" ? (
+        <ProductImages accessToken={accessToken ?? ""} productId={productId} images={images} onChanged={reload} />
+      ) : null}
 
-      <ProductImages accessToken={accessToken ?? ""} productId={productId} images={images} onChanged={load} />
-
-      <section>
-        <h2 className="mb-4 font-heading text-lg text-midnight">Variants</h2>
-        {variants.length === 0 && !addingVariant ? (
-          <p className="mb-4 text-sm text-midnight/60">
-            No variants yet — a product needs at least one to publish (specs/catalog.md #3).
-          </p>
-        ) : null}
-        <ul className="divide-y divide-midnight/10 rounded-lg border border-midnight/10">
-          {variants.map((variant) => (
-            <VariantRow key={variant.id} accessToken={accessToken ?? ""} variant={variant} onChanged={load} />
-          ))}
-          {addingVariant ? (
-            <AddVariantForm
-              accessToken={accessToken ?? ""}
-              productId={productId}
-              onAdded={() => {
-                setAddingVariant(false);
-                load();
-              }}
-              onCancel={() => setAddingVariant(false)}
-            />
+      {tab === "variants" ? (
+        <Panel
+          title="Variants"
+          description="Each size and colour is its own variant with its own SKU, price and stock."
+          actions={
+            !addingVariant ? (
+              <GhostButton type="button" onClick={() => setAddingVariant(true)}>
+                Add variant
+              </GhostButton>
+            ) : undefined
+          }
+          flush
+        >
+          {variants.length === 0 && !addingVariant ? (
+            <p className="px-5 py-6 text-sm text-muted-foreground">
+              No variants yet. A product needs at least one variant before it can be published.
+            </p>
           ) : null}
-        </ul>
-        {!addingVariant ? (
-          <div className="mt-4">
-            <GhostButton type="button" onClick={() => setAddingVariant(true)}>
-              + Add variant
+          <ul className="divide-y divide-border">
+            {variants.map((variant) => (
+              <VariantRow key={variant.id} accessToken={accessToken ?? ""} variant={variant} onChanged={reload} />
+            ))}
+            {addingVariant ? (
+              <AddVariantForm
+                accessToken={accessToken ?? ""}
+                productId={productId}
+                onAdded={() => {
+                  setAddingVariant(false);
+                  reload();
+                }}
+                onCancel={() => setAddingVariant(false)}
+              />
+            ) : null}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {formTab || dirty ? (
+        <StickyActionBar
+          message={
+            dirty ? (
+              <span className="font-medium text-foreground">Unsaved changes</span>
+            ) : (
+              "All changes saved"
+            )
+          }
+        >
+          {dirty ? (
+            <GhostButton
+              type="button"
+              disabled={submitting}
+              onClick={() => {
+                setForm(baseline);
+                setFieldErrors({});
+              }}
+            >
+              Discard
             </GhostButton>
-          </div>
-        ) : null}
-      </section>
+          ) : null}
+          <PrimaryButton type="submit" form="product-form" pending={submitting} disabled={!dirty}>
+            Save changes
+          </PrimaryButton>
+        </StickyActionBar>
+      ) : null}
     </div>
   );
 }

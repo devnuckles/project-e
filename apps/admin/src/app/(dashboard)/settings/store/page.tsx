@@ -133,9 +133,9 @@ export default function StoreSettingsPage() {
       {state.status === "loading" ? <LoadingState label="Loading store settings…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner or Manager access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner or Manager access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Store settings are limited to Owner and Manager accounts. Ask one of them if you need access.
           </p>
         </div>
@@ -155,12 +155,12 @@ export default function StoreSettingsPage() {
           <Panel>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-heading text-sm text-midnight">Logo</p>
-                <p className="mt-1 text-sm text-midnight/60">
+                <p className="text-sm font-semibold text-foreground">Logo</p>
+                <p className="mt-1 text-sm text-muted-foreground">
                   {state.settings.logoUrl ? state.settings.logoUrl : "No logo uploaded yet."}
                 </p>
               </div>
-              <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border border-midnight/20 px-4 py-2 font-heading text-sm tracking-wide text-midnight transition hover:border-deep-orchid hover:text-deep-orchid">
+              <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
                 {uploadingLogo ? "Uploading…" : "Upload a new logo"}
                 <input
                   type="file"
@@ -176,7 +176,7 @@ export default function StoreSettingsPage() {
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
             {saveError ? <ErrorBanner message={saveError} /> : null}
             {saved ? (
-              <p role="status" className="rounded-lg border-l-4 border-violet bg-petal px-4 py-3 text-sm text-midnight">
+              <p role="status" className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground">
                 Saved.
               </p>
             ) : null}
@@ -224,8 +224,8 @@ export default function StoreSettingsPage() {
             </Panel>
 
             <Panel>
-              <p className="mb-4 font-heading text-sm text-midnight">Storefront order buttons</p>
-              <p className="mb-4 text-xs text-midnight/60">
+              <p className="mb-4 text-sm font-semibold text-foreground">Storefront order buttons</p>
+              <p className="mb-4 text-xs text-muted-foreground">
                 Powers the product page&apos;s &quot;Order on WhatsApp&quot; and &quot;Order on Messenger&quot;
                 buttons. Leave either blank to hide that button until it&apos;s set.
               </p>
@@ -248,7 +248,7 @@ export default function StoreSettingsPage() {
             </Panel>
 
             <Panel>
-              <p className="mb-4 font-heading text-sm text-midnight">Terms &amp; conditions</p>
+              <p className="mb-4 text-sm font-semibold text-foreground">Terms &amp; conditions</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextArea
                   label="Bangla"
@@ -268,7 +268,7 @@ export default function StoreSettingsPage() {
             </Panel>
 
             <Panel>
-              <p className="mb-4 font-heading text-sm text-midnight">Privacy policy</p>
+              <p className="mb-4 text-sm font-semibold text-foreground">Privacy policy</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextArea
                   label="Bangla"
@@ -288,7 +288,7 @@ export default function StoreSettingsPage() {
             </Panel>
 
             <Panel>
-              <p className="mb-4 font-heading text-sm text-midnight">Return &amp; exchange policy</p>
+              <p className="mb-4 text-sm font-semibold text-foreground">Return &amp; exchange policy</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextArea
                   label="Bangla"

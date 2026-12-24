@@ -52,13 +52,13 @@ export default function ChangePasswordPage() {
     <Panel>
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="font-heading text-xl text-midnight">Change your password</h1>
+          <h1 className="font-heading text-xl font-semibold text-foreground">Change your password</h1>
         </div>
 
         <InfoBanner message="Changing your password immediately signs out every other device you're logged in on. This device stays signed in." />
 
         {done ? (
-          <p role="status" className="rounded-lg border-l-4 border-violet bg-petal px-4 py-3 text-sm text-midnight">
+          <p role="status" className="rounded-lg border border-border bg-muted px-4 py-3 text-sm text-foreground">
             Your password was changed. Any other active sessions have been signed out.
           </p>
         ) : null}

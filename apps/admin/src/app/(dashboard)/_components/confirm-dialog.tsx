@@ -2,12 +2,12 @@
 
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
-import { ErrorBanner, GhostButton, PrimaryButton } from "./ui";
+import { BUTTON_CLASSES, ErrorBanner, GhostButton, PrimaryButton, usePresence } from "./ui";
 
 // Minimal, keyboard-operable, focus-trapped confirmation modal — used for
 // every "this immediately signs them out everywhere" staff-management action
 // (specs/staff-management.md: role change, deactivate, force-TOTP-reset).
-// Doesn't need a portal/animation library at this app's current size.
+// Scales in from 0.96 with a fade (250ms ease-out) and reverses on close (150ms ease-in).
 export function ConfirmDialog({
   open,
   title,
@@ -20,6 +20,7 @@ export function ConfirmDialog({
   onClose,
   children,
   confirmDisabled = false,
+  destructive = false,
 }: {
   open: boolean;
   title: string;
@@ -34,7 +35,10 @@ export function ConfirmDialog({
   children?: ReactNode;
   /** Disables Confirm without disabling the whole dialog — e.g. until a required field (the cancel reason) is filled in. */
   confirmDisabled?: boolean;
+  /** Styles Confirm as a destructive action instead of the brand primary. */
+  destructive?: boolean;
 }) {
+  const { mounted, visible } = usePresence(open);
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -42,7 +46,7 @@ export function ConfirmDialog({
   const descriptionId = useId();
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !mounted) return;
 
     previouslyFocused.current = document.activeElement as HTMLElement | null;
     // Default focus goes to Cancel, not Confirm — this is always a
@@ -84,13 +88,13 @@ export function ConfirmDialog({
       document.body.style.overflow = previousOverflow;
       previouslyFocused.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open, mounted, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-midnight/60 px-4 py-6 motion-safe:transition-opacity motion-safe:duration-150"
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-inverse/60 px-4 py-6 transition-opacity ${visible ? "opacity-100 duration-[250ms] ease-out" : "opacity-0 duration-150 ease-in"}`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !pending) onClose();
       }}
@@ -101,12 +105,12 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm motion-safe:transition-transform motion-safe:duration-150"
+        className={`w-full max-w-sm rounded-2xl bg-card p-6 shadow-xl transition-[opacity,transform] ${visible ? "scale-100 opacity-100 duration-[250ms] ease-out" : "scale-[0.96] opacity-0 duration-150 ease-in"}`}
       >
-        <h2 id={titleId} className="font-heading text-lg text-midnight">
+        <h2 id={titleId} className="font-heading text-base font-semibold text-foreground">
           {title}
         </h2>
-        <div id={descriptionId} className="mt-2 text-sm text-midnight/70">
+        <div id={descriptionId} className="mt-2 text-sm text-muted-foreground">
           {description}
         </div>
         {children ? <div className="mt-4">{children}</div> : null}
@@ -119,9 +123,20 @@ export function ConfirmDialog({
           <GhostButton ref={cancelRef} type="button" onClick={onClose} disabled={pending}>
             {cancelLabel}
           </GhostButton>
-          <PrimaryButton type="button" pending={pending} disabled={confirmDisabled} onClick={onConfirm}>
-            {confirmLabel}
-          </PrimaryButton>
+          {destructive ? (
+            <button
+              type="button"
+              disabled={confirmDisabled || pending}
+              onClick={onConfirm}
+              className={`${BUTTON_CLASSES.primary} bg-destructive text-destructive-foreground hover:bg-destructive/90`}
+            >
+              {pending ? "Please wait…" : confirmLabel}
+            </button>
+          ) : (
+            <PrimaryButton type="button" pending={pending} disabled={confirmDisabled} onClick={onConfirm}>
+              {confirmLabel}
+            </PrimaryButton>
+          )}
         </div>
       </div>
     </div>

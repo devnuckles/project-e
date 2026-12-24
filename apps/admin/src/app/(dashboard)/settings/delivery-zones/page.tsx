@@ -250,15 +250,15 @@ export default function DeliveryZonesPage() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Delivery zones"
-        subtitle="Districts/thanas and how each one's delivery charge is calculated (fixed, free, or per-kg)."
+        subtitle="Delivery charge for each district and thana."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading delivery zones…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner or Manager access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner or Manager access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Delivery zone settings are limited to Owner and Manager accounts. Ask one of them if you need access.
           </p>
         </div>
@@ -282,7 +282,7 @@ export default function DeliveryZonesPage() {
           ) : (
             <ul className="flex flex-col gap-3">
               {state.zones.map((zone) => (
-                <li key={zone.id} className="rounded-2xl bg-white p-4 shadow-sm">
+                <li key={zone.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
                   {editingId === zone.id ? (
                     <div className="flex flex-col gap-3">
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -304,19 +304,19 @@ export default function DeliveryZonesPage() {
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{renderChargeFields(editForm, setEditForm)}</div>
                       <div className="flex flex-wrap gap-4">
-                        <label className="flex items-center gap-2 text-sm text-midnight">
+                        <label className="flex items-center gap-2 text-sm text-foreground">
                           <input
                             type="checkbox"
-                            className="h-5 w-5 shrink-0 accent-deep-orchid"
+                            className="h-5 w-5 shrink-0 accent-foreground"
                             checked={editForm.codEnabled}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, codEnabled: e.target.checked }))}
                           />
                           Cash on delivery allowed
                         </label>
-                        <label className="flex items-center gap-2 text-sm text-midnight">
+                        <label className="flex items-center gap-2 text-sm text-foreground">
                           <input
                             type="checkbox"
-                            className="h-5 w-5 shrink-0 accent-deep-orchid"
+                            className="h-5 w-5 shrink-0 accent-foreground"
                             checked={editForm.advanceRequired}
                             onChange={(e) => setEditForm((prev) => ({ ...prev, advanceRequired: e.target.checked }))}
                           />
@@ -335,17 +335,17 @@ export default function DeliveryZonesPage() {
                   ) : (
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="font-heading text-base text-midnight">
+                        <p className="font-heading text-base font-semibold text-foreground">
                           {zone.district} — {zone.thana}
                         </p>
-                        <p className="text-xs text-midnight/60">{zone.zoneName}</p>
+                        <p className="text-xs text-muted-foreground">{zone.zoneName}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           <StatusPill on={zone.chargeType !== "free"} onLabel={CHARGE_TYPE_LABEL[zone.chargeType]} offLabel={CHARGE_TYPE_LABEL[zone.chargeType]} />
                           {zone.chargeType === "fixed" ? (
-                            <span className="text-xs text-midnight/60">৳{(zone.deliveryChargePoisha / 100).toFixed(2)}</span>
+                            <span className="text-xs text-muted-foreground">৳{(zone.deliveryChargePoisha / 100).toFixed(2)}</span>
                           ) : null}
                           {zone.chargeType === "per_kg" ? (
-                            <span className="text-xs text-midnight/60">
+                            <span className="text-xs text-muted-foreground">
                               ৳{((zone.perKgBasePoisha ?? 0) / 100).toFixed(2)} base + ৳{((zone.perKgRatePoisha ?? 0) / 100).toFixed(2)}/extra kg
                             </span>
                           ) : null}
@@ -392,19 +392,19 @@ export default function DeliveryZonesPage() {
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{renderChargeFields(createForm, setCreateForm)}</div>
                 <div className="flex flex-wrap gap-4">
-                  <label className="flex items-center gap-2 text-sm text-midnight">
+                  <label className="flex items-center gap-2 text-sm text-foreground">
                     <input
                       type="checkbox"
-                      className="h-5 w-5 shrink-0 accent-deep-orchid"
+                      className="h-5 w-5 shrink-0 accent-foreground"
                       checked={createForm.codEnabled}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, codEnabled: e.target.checked }))}
                     />
                     Cash on delivery allowed
                   </label>
-                  <label className="flex items-center gap-2 text-sm text-midnight">
+                  <label className="flex items-center gap-2 text-sm text-foreground">
                     <input
                       type="checkbox"
-                      className="h-5 w-5 shrink-0 accent-deep-orchid"
+                      className="h-5 w-5 shrink-0 accent-foreground"
                       checked={createForm.advanceRequired}
                       onChange={(e) => setCreateForm((prev) => ({ ...prev, advanceRequired: e.target.checked }))}
                     />

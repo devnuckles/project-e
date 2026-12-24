@@ -58,18 +58,18 @@ export default function ReleaseNotesListPage() {
       ) : null}
 
       {!loading && !error && releases && releases.length > 0 ? (
-        <ul className="divide-y divide-midnight/10 rounded-lg border border-midnight/10 bg-white">
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {releases.map((release) => (
             <li key={release.version}>
               <Link
                 href={`/releases/${release.version}`}
-                className="flex min-h-[64px] flex-col gap-1 px-4 py-4 transition hover:bg-petal focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-deep-orchid sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-h-[64px] flex-col gap-1 px-4 py-4 transition hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
-                  <p className="font-heading text-base text-midnight">v{release.version}</p>
-                  {release.stage ? <p className="text-xs text-midnight/50">{release.stage}</p> : null}
+                  <p className="font-heading text-base font-semibold text-foreground">v{release.version}</p>
+                  {release.stage ? <p className="text-xs text-muted-foreground">{release.stage}</p> : null}
                 </div>
-                <span className="text-sm text-midnight/60">{release.date ?? "—"}</span>
+                <span className="text-sm text-muted-foreground">{release.date ?? "—"}</span>
               </Link>
             </li>
           ))}

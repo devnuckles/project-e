@@ -95,9 +95,9 @@ export default function ShippingSettingsPage() {
       {state.status === "loading" ? <LoadingState label="Loading shipping settings…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner or Manager access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner or Manager access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Shipping settings are limited to Owner and Manager accounts. Ask one of them if you need access.
           </p>
         </div>

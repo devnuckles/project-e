@@ -7,7 +7,17 @@ import { useAuth } from "@/lib/auth-context";
 import { ApiError, createAdminProduct, listCategories, type Category } from "@/lib/api-client";
 import { copyForApiError } from "@/lib/api-errors";
 import { productFormSchema, type ProductFormInput } from "@/lib/validation";
-import { CheckboxField, ErrorBanner, Field, Panel, PrimaryButton, SelectField, TextArea } from "../../_components/ui";
+import {
+  BUTTON_CLASSES,
+  CheckboxField,
+  ErrorBanner,
+  Field,
+  PageHeading,
+  Panel,
+  PrimaryButton,
+  SelectField,
+  TextArea,
+} from "../../_components/ui";
 
 const EMPTY: Record<keyof ProductFormInput, string> = {
   slug: "",
@@ -100,15 +110,14 @@ export default function NewProductPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="max-w-4xl">
+      <PageHeading
+        title="New product"
+        subtitle="Starts as a draft. Add images and variants, then publish once it's complete."
+        breadcrumb={[{ label: "Products", href: "/products" }]}
+      />
       <Panel>
         <div className="flex flex-col gap-6">
-          <div>
-            <h1 className="font-heading text-xl text-midnight">New product</h1>
-            <p className="mt-1 text-sm text-midnight/70">
-              Starts as a draft. Add variants and publish once it&apos;s complete.
-            </p>
-          </div>
 
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             {formError ? <ErrorBanner message={formError} /> : null}
@@ -165,9 +174,8 @@ export default function NewProductPage() {
               />
             </div>
 
-            <p className="text-xs text-midnight/50">
-              Both languages are required before this product can be published — see specs/catalog.md #3. It&apos;s
-              fine to leave them blank for now and fill them in later.
+            <p className="text-xs text-muted-foreground">
+              Both languages are needed before publishing. You can leave them blank for now and fill them in later.
             </p>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -241,14 +249,14 @@ export default function NewProductPage() {
 
             <CheckboxField
               label="Bestseller"
-              hint="specs/merchandising.md #1 — set this only when real sales back it up, never a guess."
+              hint="Set this only when real sales back it up, never as a guess."
               checked={form.featured === "true"}
               onChange={(e) => update("featured", e.target.checked ? "true" : "")}
               disabled={submitting}
             />
 
-            <div className="border-t border-midnight/10 pt-4">
-              <h3 className="mb-3 font-heading text-sm uppercase tracking-wide text-midnight/70">
+            <div className="border-t border-border pt-4">
+              <h3 className="mb-3 font-heading text-sm font-semibold text-foreground">
                 Search &amp; social preview
               </h3>
               <div className="flex flex-col gap-4">
@@ -297,7 +305,7 @@ export default function NewProductPage() {
                 href="/products"
                 aria-disabled={submitting}
                 tabIndex={submitting ? -1 : undefined}
-                className={`inline-flex min-h-[44px] items-center rounded-lg border border-midnight/20 px-4 py-2 font-heading text-sm tracking-wide text-midnight transition hover:border-deep-orchid hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid ${
+                className={`${BUTTON_CLASSES.secondary} ${
                   submitting ? "pointer-events-none opacity-50" : ""
                 }`}
               >

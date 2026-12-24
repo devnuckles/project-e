@@ -290,7 +290,7 @@ export default function CouponsPage() {
         </div>
         {form.scope !== "all" ? (
           <label className="flex flex-col gap-1.5 text-left">
-            <span className="font-heading text-xs uppercase tracking-wide text-midnight/70">
+            <span className="text-xs font-medium text-muted-foreground">
               {form.scope === "category" ? "Categories" : "Products"} this coupon applies to
             </span>
             <select
@@ -299,7 +299,7 @@ export default function CouponsPage() {
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, scopeIds: Array.from(e.target.selectedOptions).map((o) => o.value) }))
               }
-              className="min-h-[120px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40"
+              className="min-h-[120px] rounded-lg border border-border bg-card px-4 py-3 text-base text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25"
             >
               {scopeOptions.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -309,10 +309,10 @@ export default function CouponsPage() {
             </select>
           </label>
         ) : null}
-        <label className="flex items-center gap-2 text-sm text-midnight">
+        <label className="flex items-center gap-2 text-sm text-foreground">
           <input
             type="checkbox"
-            className="h-5 w-5 shrink-0 accent-deep-orchid"
+            className="h-5 w-5 shrink-0 accent-foreground"
             checked={form.active}
             onChange={(e) => setForm((prev) => ({ ...prev, active: e.target.checked }))}
           />
@@ -324,14 +324,14 @@ export default function CouponsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading title="Coupons" subtitle="Discount codes customers can apply at checkout — no delete, only deactivate." />
+      <PageHeading title="Coupons" subtitle="Discount codes customers can apply at checkout." />
 
       {state.status === "loading" ? <LoadingState label="Loading coupons…" /> : null}
 
       {state.status === "forbidden" ? (
-        <div className="rounded-2xl border-l-4 border-violet bg-white p-6 shadow-sm">
-          <p className="font-heading text-sm text-midnight">Owner or Manager access only</p>
-          <p className="mt-1 text-sm text-midnight/70">
+        <div className="rounded-xl border border-border bg-card p-6">
+          <p className="text-sm font-semibold text-foreground">Owner or Manager access only</p>
+          <p className="mt-1 text-sm text-muted-foreground">
             Coupons are limited to Owner and Manager accounts. Ask one of them if you need access.
           </p>
         </div>
@@ -355,7 +355,7 @@ export default function CouponsPage() {
           ) : (
             <ul className="flex flex-col gap-3">
               {state.coupons.map((coupon) => (
-                <li key={coupon.id} className="rounded-2xl bg-white p-4 shadow-sm">
+                <li key={coupon.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
                   {editingId === coupon.id ? (
                     <div className="flex flex-col gap-3">
                       {renderForm(editForm, setEditForm, state.categories, state.products)}
@@ -371,12 +371,12 @@ export default function CouponsPage() {
                   ) : (
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="font-heading text-base text-midnight">{coupon.code}</p>
-                        <p className="text-xs text-midnight/60">
+                        <p className="font-heading text-base font-semibold text-foreground">{coupon.code}</p>
+                        <p className="text-xs text-muted-foreground">
                           {coupon.type === "percent" ? `${coupon.value}% off` : `৳${(coupon.value / 100).toFixed(2)} off`} —{" "}
                           {SCOPE_LABEL[coupon.scope]}
                         </p>
-                        <p className="mt-1 text-xs text-midnight/60">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           Used {coupon.usesTotal}
                           {coupon.maxUsesTotal !== null ? ` / ${coupon.maxUsesTotal}` : ""} times
                         </p>
