@@ -5,6 +5,7 @@ import { formatTaka } from "@queens-export/shared";
 import type { ProductVariant } from "@/lib/catalog-api";
 import { useCart } from "@/context/cart-context";
 import { saleDiscountPercent } from "@/lib/product-helpers";
+import { buildMessengerOrderLink, buildWhatsappOrderLink } from "@/lib/social-order-links";
 
 const MAX_QUANTITY = 10;
 const ADDED_FEEDBACK_MS = 2000;
@@ -15,6 +16,10 @@ interface VariantSelectorProps {
   productSlug: string;
   productTitle: string;
   imageUrl: string;
+  /** specs/social-order-buttons.md — absolute URL for the WhatsApp message; both ids may be null (button hidden). */
+  productUrl: string;
+  whatsappNumber: string | null;
+  facebookPageUsername: string | null;
 }
 
 /**
@@ -32,7 +37,15 @@ interface VariantSelectorProps {
  * selectable) and unknown (selectable — fails open, same as the backend's
  * own comment — with a small disclosure note).
  */
-export function VariantSelector({ variants, productSlug, productTitle, imageUrl }: VariantSelectorProps) {
+export function VariantSelector({
+  variants,
+  productSlug,
+  productTitle,
+  imageUrl,
+  productUrl,
+  whatsappNumber,
+  facebookPageUsername,
+}: VariantSelectorProps) {
   const { addItem } = useCart();
   const colours = useMemo(() => Array.from(new Set(variants.map((v) => v.colour))), [variants]);
   const [selectedColour, setSelectedColour] = useState<string | undefined>(colours[0]);
@@ -103,6 +116,27 @@ export function VariantSelector({ variants, productSlug, productTitle, imageUrl 
   // specs/merchandising.md #2: only once a specific variant is selected —
   // a price range can't honestly carry a single discount percentage.
   const selectedDiscountPercent = selectedVariant ? saleDiscountPercent(selectedVariant) : null;
+
+  // specs/social-order-buttons.md #2-#3: same "needs a size" gating as the
+  // cart — a product/size pair is what both links promise to pre-fill.
+  const whatsappLink = selectedVariant
+    ? buildWhatsappOrderLink(whatsappNumber, {
+        productSlug,
+        productTitle,
+        colour: selectedVariant.colour,
+        size: selectedVariant.size,
+        productUrl,
+      })
+    : null;
+  const messengerLink = selectedVariant
+    ? buildMessengerOrderLink(facebookPageUsername, {
+        productSlug,
+        productTitle,
+        colour: selectedVariant.colour,
+        size: selectedVariant.size,
+        productUrl,
+      })
+    : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -227,6 +261,31 @@ export function VariantSelector({ variants, productSlug, productTitle, imageUrl 
       <p role="status" aria-live="polite" className="sr-only">
         {added ? "Added to cart." : ""}
       </p>
+
+      {whatsappLink || messengerLink ? (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {whatsappLink ? (
+            <a
+              href={whatsappLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-midnight/20 px-4 text-sm font-medium text-midnight transition hover:border-deep-orchid hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
+            >
+              Order on WhatsApp
+            </a>
+          ) : null}
+          {messengerLink ? (
+            <a
+              href={messengerLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-[44px] flex-1 items-center justify-center rounded-md border border-midnight/20 px-4 text-sm font-medium text-midnight transition hover:border-deep-orchid hover:text-deep-orchid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
+            >
+              Order on Messenger
+            </a>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -12,6 +12,8 @@ export interface StoreSettingsProps {
   readonly policyPrivacyEn: string | null;
   readonly policyReturnExchangeBn: string | null;
   readonly policyReturnExchangeEn: string | null;
+  readonly whatsappNumber: string | null;
+  readonly facebookPageUsername: string | null;
   readonly updatedAt: Date | null;
   readonly updatedBy: string | null;
 }
@@ -31,6 +33,8 @@ export const DEFAULT_STORE_SETTINGS: StoreSettingsProps = {
   policyPrivacyEn: null,
   policyReturnExchangeBn: null,
   policyReturnExchangeEn: null,
+  whatsappNumber: null,
+  facebookPageUsername: null,
   updatedAt: null,
   updatedBy: null,
 };

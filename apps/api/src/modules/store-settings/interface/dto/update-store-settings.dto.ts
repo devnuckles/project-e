@@ -15,4 +15,6 @@ export class UpdateStoreSettingsDto {
   @ApiPropertyOptional() @IsOptional() @IsString() policyPrivacyEn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() policyReturnExchangeBn?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() policyReturnExchangeEn?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() whatsappNumber?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() facebookPageUsername?: string;
 }

@@ -14,6 +14,8 @@ export interface StoreSettingsPatch {
   readonly policyPrivacyEn?: string | null;
   readonly policyReturnExchangeBn?: string | null;
   readonly policyReturnExchangeEn?: string | null;
+  readonly whatsappNumber?: string | null;
+  readonly facebookPageUsername?: string | null;
 }
 
 export interface StoreSettingsRepository {

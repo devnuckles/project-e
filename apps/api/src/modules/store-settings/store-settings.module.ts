@@ -4,6 +4,7 @@ import { LoggingMediaStorage } from "../catalog/infrastructure/logging-media-sto
 import { IdentityModule } from "../identity/identity.module";
 import { PG_POOL } from "../shared/infrastructure/pg-pool.provider";
 import { ClearPaymentCredential } from "./application/clear-payment-credential";
+import { GetPublicStoreSettings } from "./application/get-public-store-settings";
 import { GetStoreSettings } from "./application/get-store-settings";
 import { ListMessageTemplates } from "./application/list-message-templates";
 import { ListPaymentCredentials } from "./application/list-payment-credentials";
@@ -22,6 +23,7 @@ import { PgStoreSettingsRepository } from "./infrastructure/pg-store-settings.re
 import { PgTrackingSettingsRepository } from "./infrastructure/pg-tracking-settings.repository";
 import { MessageTemplatesController } from "./interface/message-templates.controller";
 import { PaymentCredentialsController } from "./interface/payment-credentials.controller";
+import { PublicStoreSettingsController } from "./interface/public-store-settings.controller";
 import { StoreSettingsController } from "./interface/store-settings.controller";
 import { TrackingSettingsController } from "./interface/tracking-settings.controller";
 import { STORE_SETTINGS_TOKENS } from "./store-settings.tokens";
@@ -51,11 +53,11 @@ const trackingSettingsRepositoryProvider: Provider = {
 };
 
 /**
- * specs/store-settings.md. One module, four controllers split by
+ * specs/store-settings.md. One module, five controllers split by
  * permission level (store/legal + message templates + tracking:
- * Owner/Manager; payment/courier credentials: Owner only) — same shape as
- * CourierModule's own CourierAdminController/CourierDistrictDefaultsController
- * split.
+ * Owner/Manager; payment/courier credentials: Owner only; the public
+ * store-settings read: no auth at all) — same shape as CourierModule's own
+ * CourierAdminController/CourierDistrictDefaultsController split.
  *
  * Imports `IdentityModule` for `JwtAuthGuard`/`RolesGuard`, required by
  * every controller here — forgetting it fails the app at boot with an
@@ -75,6 +77,7 @@ const trackingSettingsRepositoryProvider: Provider = {
     PaymentCredentialsController,
     MessageTemplatesController,
     TrackingSettingsController,
+    PublicStoreSettingsController,
   ],
   providers: [
     storeSettingsRepositoryProvider,
@@ -86,6 +89,7 @@ const trackingSettingsRepositoryProvider: Provider = {
     { provide: STORE_SETTINGS_TOKENS.MessageTemplateRegistry, useValue: MESSAGE_TEMPLATE_REGISTRY },
     { provide: STORE_SETTINGS_TOKENS.CredentialEncryption, useClass: AesCredentialEncryptionService },
     GetStoreSettings,
+    GetPublicStoreSettings,
     UpdateStoreSettings,
     UploadStoreLogo,
     ListPaymentCredentials,

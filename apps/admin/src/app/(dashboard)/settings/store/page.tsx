@@ -19,6 +19,8 @@ const EMPTY_FORM = {
   contactPhone: "",
   contactEmail: "",
   contactAddress: "",
+  whatsappNumber: "",
+  facebookPageUsername: "",
   policyTermsBn: "",
   policyTermsEn: "",
   policyPrivacyBn: "",
@@ -37,6 +39,8 @@ function toFormState(settings: StoreSettings): FormState {
     contactPhone: settings.contactPhone ?? "",
     contactEmail: settings.contactEmail ?? "",
     contactAddress: settings.contactAddress ?? "",
+    whatsappNumber: settings.whatsappNumber ?? "",
+    facebookPageUsername: settings.facebookPageUsername ?? "",
     policyTermsBn: settings.policyTermsBn ?? "",
     policyTermsEn: settings.policyTermsEn ?? "",
     policyPrivacyBn: settings.policyPrivacyBn ?? "",
@@ -214,6 +218,30 @@ export default function StoreSettingsPage() {
                   label="Contact address"
                   value={form.contactAddress}
                   onChange={(e) => setForm((f) => ({ ...f, contactAddress: e.target.value }))}
+                  disabled={saving}
+                />
+              </div>
+            </Panel>
+
+            <Panel>
+              <p className="mb-4 font-heading text-sm text-midnight">Storefront order buttons</p>
+              <p className="mb-4 text-xs text-midnight/60">
+                Powers the product page&apos;s &quot;Order on WhatsApp&quot; and &quot;Order on Messenger&quot;
+                buttons. Leave either blank to hide that button until it&apos;s set.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="WhatsApp Business number"
+                  placeholder="+8801XXXXXXXXX"
+                  value={form.whatsappNumber}
+                  onChange={(e) => setForm((f) => ({ ...f, whatsappNumber: e.target.value }))}
+                  disabled={saving}
+                />
+                <Field
+                  label="Facebook Page username"
+                  placeholder="queensexportbd"
+                  value={form.facebookPageUsername}
+                  onChange={(e) => setForm((f) => ({ ...f, facebookPageUsername: e.target.value }))}
                   disabled={saving}
                 />
               </div>

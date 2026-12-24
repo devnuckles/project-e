@@ -5,10 +5,13 @@ import { ApiError } from "@/lib/api-client";
 import { friendlyErrorMessage } from "@/lib/error-messages";
 import { fetchProductBySlug, type ProductDetail } from "@/lib/catalog-api";
 import { computeProductBadges, isRealPhotoUrl, productTitle } from "@/lib/product-helpers";
+import { fetchPublicStoreSettings } from "@/lib/store-settings-api";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductBadges } from "@/components/product-badges";
 import { VariantSelector } from "@/components/variant-selector";
 import { SizeChartDetails } from "@/components/size-chart-details";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -82,9 +85,23 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   }
 }
 
+/**
+ * Best-effort: the WhatsApp/Messenger order buttons are a nice-to-have on
+ * top of "Add to cart", never worth failing the whole product page over —
+ * same reasoning as NotifyOrderEvent's best-effort sends.
+ */
+async function loadSocialSettings(): Promise<{ whatsappNumber: string | null; facebookPageUsername: string | null }> {
+  try {
+    const settings = await fetchPublicStoreSettings();
+    return { whatsappNumber: settings.whatsappNumber, facebookPageUsername: settings.facebookPageUsername };
+  } catch {
+    return { whatsappNumber: null, facebookPageUsername: null };
+  }
+}
+
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const { detail, error } = await loadProduct(slug);
+  const [{ detail, error }, socialSettings] = await Promise.all([loadProduct(slug), loadSocialSettings()]);
 
   if (error) {
     return (
@@ -146,6 +163,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
             productSlug={product.slug}
             productTitle={title}
             imageUrl={images.find((image) => !image.isVideo)?.url ?? ""}
+            productUrl={`${SITE_URL}/products/${product.slug}`}
+            whatsappNumber={socialSettings.whatsappNumber}
+            facebookPageUsername={socialSettings.facebookPageUsername}
           />
 
           {product.descriptionEn || product.descriptionBn ? (

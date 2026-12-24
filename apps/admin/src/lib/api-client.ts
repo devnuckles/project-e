@@ -903,6 +903,8 @@ export type StoreSettings = {
   policyPrivacyEn: string | null;
   policyReturnExchangeBn: string | null;
   policyReturnExchangeEn: string | null;
+  whatsappNumber: string | null;
+  facebookPageUsername: string | null;
   updatedAt: string | null;
   updatedBy: string | null;
 };
