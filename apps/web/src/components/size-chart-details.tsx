@@ -4,7 +4,7 @@ import type { SizeChart } from "@/lib/catalog-api";
 export function SizeChartDetails({ sizeChart }: { sizeChart: SizeChart }) {
   return (
     <details className="border-t border-midnight/10 pt-4 text-sm">
-      <summary className="min-h-[44px] cursor-pointer list-none font-medium text-deep-orchid underline-offset-2 hover:underline">
+      <summary className="min-h-[44px] cursor-pointer list-none rounded font-medium text-deep-orchid underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid">
         Size guide (cm) — {sizeChart.name}
       </summary>
       <div className="mt-3 overflow-x-auto">

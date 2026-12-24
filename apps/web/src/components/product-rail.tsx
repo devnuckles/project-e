@@ -1,4 +1,5 @@
 import { ProductCard } from "./product-card";
+import { Container } from "./ui/container";
 import type { ProductListing } from "@/lib/catalog-api";
 
 /**
@@ -17,15 +18,17 @@ export function ProductRail({
   if (listings.length === 0) return null;
 
   return (
-    <section aria-label={title} className="mx-auto max-w-5xl px-4 py-8">
-      <h2 className="font-heading text-xl text-midnight">{title}</h2>
-      <ul className="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-        {listings.map((listing) => (
-          <li key={listing.product.id} className="w-40 shrink-0 snap-start sm:w-48">
-            <ProductCard listing={listing} />
-          </li>
-        ))}
-      </ul>
+    <section aria-label={title} className="py-10 sm:py-14">
+      <Container>
+        <h2 className="font-heading text-xl text-midnight sm:text-2xl">{title}</h2>
+        <ul className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+          {listings.map((listing) => (
+            <li key={listing.product.id} className="w-40 shrink-0 snap-start sm:w-48">
+              <ProductCard listing={listing} />
+            </li>
+          ))}
+        </ul>
+      </Container>
     </section>
   );
 }

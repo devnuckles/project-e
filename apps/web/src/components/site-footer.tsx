@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Container } from "./ui/container";
 
 // PRD "Required pages" + "Business details" (docs/PRD.md lines ~142-143):
 // every policy/trust page gets a footer link, plus a business-details line
@@ -19,7 +20,7 @@ const FOOTER_LINKS = [
 export function SiteFooter() {
   return (
     <footer className="border-t border-midnight/10 bg-petal">
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10 text-sm text-midnight/70">
+      <Container className="flex flex-col gap-6 py-10 text-sm text-midnight/70">
         <p>Queen&rsquo;s Export — export-quality women&rsquo;s wear, made in Bangladesh.</p>
 
         <nav aria-label="Policies">
@@ -51,7 +52,7 @@ export function SiteFooter() {
             [Contact phone/email — add in Settings]
           </span>
         </p>
-      </div>
+      </Container>
     </footer>
   );
 }

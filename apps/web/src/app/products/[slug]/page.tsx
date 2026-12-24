@@ -10,6 +10,7 @@ import { ProductGallery } from "@/components/product-gallery";
 import { ProductBadges } from "@/components/product-badges";
 import { VariantSelector } from "@/components/variant-selector";
 import { SizeChartDetails } from "@/components/size-chart-details";
+import { Container } from "@/components/ui/container";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -143,58 +144,60 @@ export default async function ProductPage({ params }: ProductPageProps) {
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <div className="relative">
-          <ProductBadges badges={badges} />
-          <ProductGallery images={images} alt={title} />
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <div>
-            <h1 className="font-heading text-2xl text-midnight">{title}</h1>
-            {product.titleBn ? <p className="font-bangla text-base text-midnight/70">{product.titleBn}</p> : null}
+      <Container className="py-8">
+        <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+          <div className="relative">
+            <ProductBadges badges={badges} />
+            <ProductGallery images={images} alt={title} />
           </div>
 
-          <VariantSelector
-            variants={variants}
-            productSlug={product.slug}
-            productTitle={title}
-            imageUrl={images.find((image) => !image.isVideo)?.url ?? ""}
-            productUrl={`${SITE_URL}/products/${product.slug}`}
-            whatsappNumber={socialSettings.whatsappNumber}
-            facebookPageUsername={socialSettings.facebookPageUsername}
-          />
-
-          {product.descriptionEn || product.descriptionBn ? (
-            <div className="flex flex-col gap-2 border-t border-midnight/10 pt-4 text-sm text-midnight/80">
-              {product.descriptionEn ? <p>{product.descriptionEn}</p> : null}
-              {product.descriptionBn ? <p className="font-bangla leading-relaxed">{product.descriptionBn}</p> : null}
+          <div className="flex flex-col gap-4">
+            <div>
+              <h1 className="font-heading text-3xl text-midnight sm:text-4xl">{title}</h1>
+              {product.titleBn ? <p className="font-bangla text-base text-midnight/70">{product.titleBn}</p> : null}
             </div>
-          ) : null}
 
-          {product.fit || product.fabricComposition ? (
-            <dl className="grid grid-cols-2 gap-2 border-t border-midnight/10 pt-4 text-sm">
-              {product.fit ? (
-                <div>
-                  <dt className="text-midnight/50">Fit</dt>
-                  <dd className="text-midnight">{product.fit}</dd>
-                </div>
-              ) : null}
-              {product.fabricComposition ? (
-                <div>
-                  <dt className="text-midnight/50">Fabric</dt>
-                  <dd className="text-midnight">{product.fabricComposition}</dd>
-                </div>
-              ) : null}
-            </dl>
-          ) : null}
+            <VariantSelector
+              variants={variants}
+              productSlug={product.slug}
+              productTitle={title}
+              imageUrl={images.find((image) => !image.isVideo)?.url ?? ""}
+              productUrl={`${SITE_URL}/products/${product.slug}`}
+              whatsappNumber={socialSettings.whatsappNumber}
+              facebookPageUsername={socialSettings.facebookPageUsername}
+            />
 
-          {sizeChart ? <SizeChartDetails sizeChart={sizeChart} /> : null}
+            {product.descriptionEn || product.descriptionBn ? (
+              <div className="flex flex-col gap-2 border-t border-midnight/10 pt-4 text-sm text-midnight/80">
+                {product.descriptionEn ? <p>{product.descriptionEn}</p> : null}
+                {product.descriptionBn ? <p className="font-bangla leading-relaxed">{product.descriptionBn}</p> : null}
+              </div>
+            ) : null}
+
+            {product.fit || product.fabricComposition ? (
+              <dl className="grid grid-cols-2 gap-2 border-t border-midnight/10 pt-4 text-sm">
+                {product.fit ? (
+                  <div>
+                    <dt className="text-midnight/50">Fit</dt>
+                    <dd className="text-midnight">{product.fit}</dd>
+                  </div>
+                ) : null}
+                {product.fabricComposition ? (
+                  <div>
+                    <dt className="text-midnight/50">Fabric</dt>
+                    <dd className="text-midnight">{product.fabricComposition}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            ) : null}
+
+            {sizeChart ? <SizeChartDetails sizeChart={sizeChart} /> : null}
+          </div>
         </div>
-      </div>
+      </Container>
     </main>
   );
 }

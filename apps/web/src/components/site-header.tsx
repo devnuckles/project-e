@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "@/context/session-context";
 import { useCart } from "@/context/cart-context";
+import { Container } from "./ui/container";
 
 // Site chrome hosting the shop/cart nav and the login entry point.
 export function SiteHeader() {
@@ -12,7 +13,7 @@ export function SiteHeader() {
 
   return (
     <header className="border-b border-midnight/10 bg-white">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
+      <Container className="flex h-16 items-center justify-between gap-4">
         <Link
           href="/"
           className="flex min-h-[44px] items-center gap-2 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
@@ -87,7 +88,7 @@ export function SiteHeader() {
             </Link>
           )}
         </nav>
-      </div>
+      </Container>
     </header>
   );
 }

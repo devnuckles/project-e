@@ -4,6 +4,7 @@ import Link from "next/link";
 import { formatTaka } from "@queens-export/shared";
 import { useCart, type CartLineItem } from "@/context/cart-context";
 import { ProductImage } from "@/components/product-image";
+import { LinkButton } from "@/components/ui/button";
 
 /**
  * Client-rendered: the cart lives in localStorage (see cart-context.tsx), so
@@ -28,21 +29,18 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <main className="mx-auto flex max-w-sm flex-col items-center gap-4 px-4 py-24 text-center">
-        <h1 className="font-heading text-2xl text-midnight">Your cart is empty</h1>
+        <h1 className="font-heading text-3xl text-midnight">Your cart is empty</h1>
         <p className="text-sm text-midnight/70">Browse the shop to find your next favourite piece.</p>
-        <Link
-          href="/products"
-          className="mt-2 inline-flex min-h-[44px] items-center rounded-md bg-deep-orchid px-6 text-sm font-semibold text-white transition hover:bg-deep-orchid/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
-        >
+        <LinkButton href="/products" className="mt-2">
           Continue shopping
-        </Link>
+        </LinkButton>
       </main>
     );
   }
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="font-heading text-2xl text-midnight">Your cart</h1>
+      <h1 className="font-heading text-3xl text-midnight">Your cart</h1>
 
       <ul className="mt-6 flex flex-col divide-y divide-midnight/10">
         {items.map((item) => (
@@ -68,12 +66,7 @@ export default function CartPage() {
           before you order.
         </p>
 
-        <Link
-          href="/checkout"
-          className="flex min-h-[44px] items-center justify-center rounded-md bg-deep-orchid px-4 text-sm font-semibold text-white transition hover:bg-deep-orchid/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid"
-        >
-          Proceed to checkout
-        </Link>
+        <LinkButton href="/checkout">Proceed to checkout</LinkButton>
         <button
           type="button"
           onClick={clear}

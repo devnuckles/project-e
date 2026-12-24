@@ -5,6 +5,7 @@ import { fetchCategories, fetchProducts, type Category, type ProductListing } fr
 import { CategoryFilterNav } from "@/components/category-filter-nav";
 import { ProductCard } from "@/components/product-card";
 import { PaginationNav } from "@/components/pagination-nav";
+import { Container } from "@/components/ui/container";
 
 const PAGE_SIZE = 12;
 
@@ -148,51 +149,53 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     : null;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      {breadcrumbJsonLd ? (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      ) : null}
-      <h1 className="font-heading text-2xl text-midnight">{activeCategory ? activeCategory.nameEn : "Shop"}</h1>
+    <main>
+      <Container className="py-8">
+        {breadcrumbJsonLd ? (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
+        ) : null}
+        <h1 className="font-heading text-3xl text-midnight sm:text-4xl">{activeCategory ? activeCategory.nameEn : "Shop"}</h1>
 
-      {loadError ? (
-        <p
-          role="alert"
-          className="mt-6 rounded-md border border-deep-orchid/30 bg-petal px-4 py-3 text-sm text-midnight"
-        >
-          {loadError} Please refresh the page to try again.
-        </p>
-      ) : (
-        <>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <CategoryFilterNav categories={categories} activeSlug={activeCategory?.slug} />
-            <SortLinks categorySlug={categorySlug} sort={sort} />
-          </div>
+        {loadError ? (
+          <p
+            role="alert"
+            className="mt-6 rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+          >
+            {loadError} Please refresh the page to try again.
+          </p>
+        ) : (
+          <>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <CategoryFilterNav categories={categories} activeSlug={activeCategory?.slug} />
+              <SortLinks categorySlug={categorySlug} sort={sort} />
+            </div>
 
-          {pageItems.length === 0 ? (
-            <p className="mt-16 text-center text-sm text-midnight/60">
-              {activeCategory
-                ? `No products in ${activeCategory.nameEn} right now — check back soon.`
-                : "No products are available right now — check back soon."}
-            </p>
-          ) : (
-            <>
-              <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
-                {pageItems.map((listing, index) => (
-                  <li key={listing.product.id}>
-                    <ProductCard listing={listing} priority={index < 2} />
-                  </li>
-                ))}
-              </ul>
-              <PaginationNav
-                page={safePage}
-                totalPages={totalPages}
-                basePath="/products"
-                searchParams={{ category: categorySlug, sort }}
-              />
-            </>
-          )}
-        </>
-      )}
+            {pageItems.length === 0 ? (
+              <p className="mt-16 text-center text-sm text-midnight/60">
+                {activeCategory
+                  ? `No products in ${activeCategory.nameEn} right now — check back soon.`
+                  : "No products are available right now — check back soon."}
+              </p>
+            ) : (
+              <>
+                <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">
+                  {pageItems.map((listing, index) => (
+                    <li key={listing.product.id}>
+                      <ProductCard listing={listing} priority={index < 2} />
+                    </li>
+                  ))}
+                </ul>
+                <PaginationNav
+                  page={safePage}
+                  totalPages={totalPages}
+                  basePath="/products"
+                  searchParams={{ category: categorySlug, sort }}
+                />
+              </>
+            )}
+          </>
+        )}
+      </Container>
     </main>
   );
 }
