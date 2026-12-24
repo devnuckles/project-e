@@ -928,7 +928,7 @@ export function uploadStoreLogo(
 
 // --- Payment/courier credentials (specs/store-settings.md) — Owner only.
 // A saved value is never returned; only isSet/maskedValue.
-export type CredentialProvider = "sslcommerz" | "sms" | "pathao" | "steadfast";
+export type CredentialProvider = "sslcommerz" | "sms" | "pathao" | "steadfast" | "meta";
 
 export type PaymentCredential = {
   key: string;

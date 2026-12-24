@@ -98,7 +98,7 @@ export default function TrackingSettingsPage() {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Tracking"
-        subtitle="Meta Pixel and Google Analytics 4 ids for the storefront. Server-side Conversions API credentials aren't set up here yet."
+        subtitle="Meta Pixel and Google Analytics 4 ids for the storefront. The server-side Conversions API access token is set under Settings → Payments, couriers & marketing credentials (Owner only)."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading tracking settings…" /> : null}
@@ -130,7 +130,7 @@ export default function TrackingSettingsPage() {
             </p>
           ) : null}
 
-          <InfoBanner message="Saving ids here does not yet add any script to the storefront — that step is still pending a cookie-consent banner so tracking only ever fires with a visitor's consent." />
+          <InfoBanner message="Saving ids here does not yet add any script to the storefront — that step is still pending a cookie-consent banner so tracking only ever fires with a visitor's consent. The Conversions API access token is set separately under Payments, couriers & marketing credentials." />
 
           <Panel>
             <div className="grid gap-4 sm:grid-cols-2">

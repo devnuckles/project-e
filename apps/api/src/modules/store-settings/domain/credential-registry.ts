@@ -1,4 +1,4 @@
-export type CredentialProvider = "sslcommerz" | "sms" | "pathao" | "steadfast";
+export type CredentialProvider = "sslcommerz" | "sms" | "pathao" | "steadfast" | "meta";
 
 export interface CredentialDefinition {
   readonly key: string;
@@ -8,10 +8,12 @@ export interface CredentialDefinition {
 }
 
 /**
- * specs/store-settings.md #5. Owner-only (Settings → Payments and couriers,
- * the PRD's one explicit "(owner only)" Settings parenthetical). A credential
- * only exists once it's in this list — PUT/DELETE 404 for any key not
- * listed, same "no on-the-fly keys" precedent as FEATURE_FLAG_REGISTRY.
+ * specs/store-settings.md #5, #21. Owner-only (Settings → Payments and couriers,
+ * the PRD's one explicit "(owner only)" Settings parenthetical) regardless of
+ * provider — the Meta entry is a secret (server-side API token) so it lives
+ * here rather than in the plain, Owner+Manager tracking_settings table. A
+ * credential only exists once it's in this list — PUT/DELETE 404 for any key
+ * not listed, same "no on-the-fly keys" precedent as FEATURE_FLAG_REGISTRY.
  * Real values are never defaulted here (unlike feature flags' defaultEnabled)
  * — an unset credential simply has no row until an Owner saves one.
  */
@@ -75,5 +77,11 @@ export const CREDENTIAL_REGISTRY: readonly CredentialDefinition[] = [
     label: "Steadfast API secret",
     description: "API secret for the Steadfast Courier API.",
     provider: "steadfast",
+  },
+  {
+    key: "meta_conversions_api_token",
+    label: "Meta Conversions API access token",
+    description: "Server-side access token for Meta's Conversions API, used to send events matched by the Pixel ID set in Settings → Tracking.",
+    provider: "meta",
   },
 ];

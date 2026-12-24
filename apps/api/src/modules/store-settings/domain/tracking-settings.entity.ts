@@ -9,13 +9,12 @@ export interface TrackingSettingsProps {
 /**
  * PRD "Settings → Tracking (R1): Meta Pixel and Conversions API, Google
  * Analytics." Scoped here to the client-side ids only (Pixel id, GA4
- * measurement id) plus the enabled toggle — the Conversions API needs a
- * server-side access token, which is a secret and belongs in the
- * encrypted `payment-credentials`-style store, not here; deferred (see
- * specs/store-settings.md's Tracking section and this change's CHANGELOG
- * entry for the explicit scope note). Storefront script injection and
- * consent-gating are a separate follow-up — no cookie-consent UI exists
- * yet to gate on.
+ * measurement id) plus the enabled toggle — the Conversions API server-side
+ * access token is a secret and lives in the encrypted credential registry
+ * instead (domain/credential-registry.ts's "meta_conversions_api_token"
+ * entry, surfaced on the Payments & couriers admin page), not here.
+ * Storefront script injection and consent-gating are a separate follow-up —
+ * no cookie-consent UI exists yet to gate on.
  */
 export const DEFAULT_TRACKING_SETTINGS: TrackingSettingsProps = {
   metaPixelId: null,

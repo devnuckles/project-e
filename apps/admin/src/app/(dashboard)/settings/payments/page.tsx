@@ -24,9 +24,10 @@ const PROVIDER_LABEL: Record<CredentialProvider, string> = {
   sms: "SMS provider",
   pathao: "Pathao",
   steadfast: "Steadfast",
+  meta: "Meta (Conversions API)",
 };
 
-const PROVIDER_ORDER: CredentialProvider[] = ["sslcommerz", "sms", "pathao", "steadfast"];
+const PROVIDER_ORDER: CredentialProvider[] = ["sslcommerz", "sms", "pathao", "steadfast", "meta"];
 
 /**
  * specs/store-settings.md #5-11 — Owner only. A saved value never round-trips
@@ -113,8 +114,8 @@ export default function PaymentCredentialsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
-        title="Payments & couriers"
-        subtitle="Gateway and courier credentials, Owner only. A saved value never shows again — only when it was last changed."
+        title="Payments, couriers & marketing credentials"
+        subtitle="Gateway, courier and marketing API credentials, Owner only. A saved value never shows again — only when it was last changed."
       />
 
       {state.status === "loading" ? <LoadingState label="Loading credentials…" /> : null}
