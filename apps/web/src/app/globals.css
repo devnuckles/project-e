@@ -2,15 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
-/* docs/design-system.md — brand/status colours live once, in
-   packages/tokens/tailwind-preset.ts; no raw hex or duplicate CSS
-   variables here. Not a toggleable dark mode, see that doc. */
+/* docs/design-system.md — theme colours are CSS variables generated from
+   packages/tokens/themes.ts by the shared Tailwind preset; no raw hex here. */
 html {
   color-scheme: light;
 }
 
 body {
-  @apply bg-white text-midnight;
+  @apply bg-background text-foreground;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

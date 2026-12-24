@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { jost, cormorant, hindSiliguri, inter } from "./fonts";
+import { jakarta, hindSiliguri, inter } from "./fonts";
 import { AuthProvider } from "@/lib/auth-context";
 import "./globals.css";
 
@@ -33,9 +33,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jost.variable} ${cormorant.variable} ${hindSiliguri.variable} ${inter.variable}`}
+      data-theme="admin"
+      className={`${jakarta.variable} ${hindSiliguri.variable} ${inter.variable}`}
     >
-      <body className="font-body">
+      <body className="bg-background font-sans text-foreground antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

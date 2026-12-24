@@ -12,13 +12,12 @@ Stack comes from the TRD. If it is missing, default to Next.js App Router, TypeS
 ## Workflow
 PRD, TRD, spec, design, verify, build. Before coding a feature: read its spec, list acceptance criteria, and if there is no spec write a short one first (specs/_TEMPLATE.md). One feature per session, small diffs. Write tests for money, stock and order status. Before saying done: typecheck, lint, tests, then the Done checklist below. For backend and security work also follow queens-export-backend-security. At the end of a feature follow queens-export-release-notes.
 
-## Brand tokens (use theme variables, never raw hex in components)
-- Midnight #1E0B36 (dark surfaces, text on light)
-- Deep orchid #D61A7F (primary action)
-- Orchid pink #FF4FA3 (dark backgrounds only)
-- Violet #7C3AED (secondary accent, sparingly)
-- Petal #FFF1F7 (soft backgrounds)
-- Fonts: Jost (headings), Cormorant Garamond Italic (editorial accents only), Inter (body), Hind Siliguri (Bangla). Load with next/font.
+## Theme tokens (semantic names only, never raw hex or brand names in components)
+- Use `background`, `foreground`, `card`, `muted`, `muted-foreground`, `border`, `input`, `ring`, `primary`, `primary-hover`, `secondary`, `accent`, `inverse`, `destructive`, `success`, `warning` (each with `-foreground` where relevant). Values live once in `packages/tokens/themes.ts`; see docs/design-system.md.
+- Storefront themes (Queen's Classic default, Clean Neutral, Eid Festive) are picked in admin Settings, so storefront markup must never assume a specific colour. Admin uses its own fixed neutral theme.
+- `primary` is for primary actions only. Neutral base everywhere else; no brand colour as wallpaper.
+- Brand palette behind Queen's Classic: Midnight #1E0B36, Deep orchid #D61A7F, Orchid pink #FF4FA3 (dark backgrounds only), Violet #7C3AED, Petal #FFF1F7.
+- Fonts: Plus Jakarta Sans (`font-heading`), Inter (`font-sans`, body), Hind Siliguri (Bangla, automatic fallback in both stacks). Loaded with next/font/google.
 - Logo: use the supplied SVGs from `brand/brand-kit/01-logo/` (see `brand/README-BRAND-GUIDE.md` for which variant to use where). Never redraw, recolour or stretch. Favicons and app icons come from `brand/brand-kit/02-icons-favicon/`; website header/OG images from `brand/brand-kit/06-ecommerce/website/`.
 
 ## UI rules (anti-slop)

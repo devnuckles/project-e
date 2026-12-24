@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { jost, cormorant, hindSiliguri, inter } from "./fonts";
+import { jakarta, hindSiliguri, inter } from "./fonts";
 import { SessionProvider } from "@/context/session-context";
 import { CartProvider } from "@/context/cart-context";
 import { Analytics } from "@/components/analytics";
@@ -40,9 +40,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jost.variable} ${cormorant.variable} ${hindSiliguri.variable} ${inter.variable}`}
+      data-theme="queens-classic"
+      className={`${jakarta.variable} ${hindSiliguri.variable} ${inter.variable}`}
     >
-      <body className="font-body">
+      <body className="bg-background font-sans text-foreground antialiased">
         <Analytics />
         <SessionProvider>
           <CartProvider>

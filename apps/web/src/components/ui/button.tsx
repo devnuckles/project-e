@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "secondary" | "outline" | "ghost";
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "bg-deep-orchid text-white hover:bg-deep-orchid/90",
-  secondary: "border border-deep-orchid text-deep-orchid hover:bg-petal",
-  ghost: "text-midnight hover:text-deep-orchid",
+  primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
+  secondary: "bg-secondary text-secondary-foreground hover:bg-muted",
+  outline: "border border-border bg-card text-foreground hover:bg-muted",
+  ghost: "text-foreground hover:bg-muted",
 };
 
 const BASE_CLASSES =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-6 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-6 font-heading text-sm font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50";
 
 /** docs/design-system.md — the storefront's one button primitive, three variants. Never hand-roll button classes outside this file. */
 export function Button({
