@@ -2,22 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --qe-midnight: #1e0b36;
-  --qe-deep-orchid: #d61a7f;
-  --qe-orchid-pink: #ff4fa3;
-  --qe-violet: #7c3aed;
-  --qe-petal: #fff1f7;
-  --qe-white: #ffffff;
-}
-
+/* docs/design-system.md — brand/status colours live once, in
+   packages/tokens/tailwind-preset.ts; no raw hex or duplicate CSS
+   variables here. Not a toggleable dark mode, see that doc. */
 html {
   color-scheme: light;
 }
 
 body {
-  color: var(--qe-midnight);
-  background: var(--qe-white);
+  @apply bg-white text-midnight;
 }
 
 @media (prefers-reduced-motion: reduce) {

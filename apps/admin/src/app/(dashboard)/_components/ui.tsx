@@ -27,7 +27,7 @@ export function Field({
       />
       {hint && !error ? <span className="text-xs text-midnight/60">{hint}</span> : null}
       {error ? (
-        <span className="text-xs text-deep-orchid" role="alert">
+        <span className="text-xs text-danger" role="alert">
           {error}
         </span>
       ) : null}
@@ -72,7 +72,7 @@ export function SelectField({
         {children}
       </select>
       {error ? (
-        <span className="text-xs text-deep-orchid" role="alert">
+        <span className="text-xs text-danger" role="alert">
           {error}
         </span>
       ) : null}
@@ -97,7 +97,7 @@ export function TextArea({
       />
       {hint && !error ? <span className="text-xs text-midnight/60">{hint}</span> : null}
       {error ? (
-        <span className="text-xs text-deep-orchid" role="alert">
+        <span className="text-xs text-danger" role="alert">
           {error}
         </span>
       ) : null}
@@ -144,7 +144,7 @@ export const DangerButton = forwardRef<
     <button
       {...rest}
       ref={ref}
-      className="min-h-[44px] rounded-lg border border-deep-orchid/40 px-4 py-2 font-heading text-sm tracking-wide text-deep-orchid transition hover:bg-deep-orchid/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-[44px] rounded-lg border border-danger/40 px-4 py-2 font-heading text-sm tracking-wide text-danger transition hover:bg-danger/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-50"
     >
       {children}
     </button>
@@ -153,10 +153,7 @@ export const DangerButton = forwardRef<
 
 export function ErrorBanner({ message }: { message: string }) {
   return (
-    <p
-      role="alert"
-      className="rounded-lg border border-deep-orchid/30 bg-deep-orchid/10 px-4 py-3 text-sm text-deep-orchid"
-    >
+    <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
       {message}
     </p>
   );
@@ -165,6 +162,14 @@ export function ErrorBanner({ message }: { message: string }) {
 export function InfoBanner({ message }: { message: string }) {
   return (
     <p className="rounded-lg border-l-4 border-violet bg-petal px-4 py-3 text-left text-sm text-midnight">
+      {message}
+    </p>
+  );
+}
+
+export function SuccessBanner({ message }: { message: string }) {
+  return (
+    <p role="status" className="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">
       {message}
     </p>
   );

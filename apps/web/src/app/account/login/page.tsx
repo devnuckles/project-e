@@ -185,7 +185,7 @@ export default function CustomerLoginPage() {
         <p
           role="alert"
           aria-live="assertive"
-          className="rounded-md border border-deep-orchid/30 bg-petal px-4 py-3 text-sm text-midnight"
+          className="rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
         >
           {formError}
         </p>
@@ -223,7 +223,7 @@ export default function CustomerLoginPage() {
               className="min-h-[44px] rounded-md border border-midnight/20 bg-white px-3 text-base text-midnight placeholder:text-midnight/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-orchid disabled:opacity-60"
             />
             {phoneFieldError ? (
-              <p id="phone-error" className="text-sm text-deep-orchid">
+              <p id="phone-error" className="text-sm text-danger">
                 {phoneFieldError}
               </p>
             ) : null}

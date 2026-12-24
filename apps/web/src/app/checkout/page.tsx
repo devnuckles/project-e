@@ -396,7 +396,7 @@ export default function CheckoutPage() {
           </div>
 
           {quoteError ? (
-            <p role="alert" className="text-sm text-deep-orchid">
+            <p role="alert" className="text-sm text-danger">
               {quoteError}
             </p>
           ) : null}
@@ -408,7 +408,7 @@ export default function CheckoutPage() {
                 Delivery charge: <span className="font-semibold">{formatTaka(quote.deliveryChargePoisha)}</span>
               </p>
               {unavailableZoneMessage ? (
-                <p role="alert" className="mt-2 text-deep-orchid">
+                <p role="alert" className="mt-2 text-danger">
                   {unavailableZoneMessage}
                 </p>
               ) : null}
@@ -447,7 +447,7 @@ export default function CheckoutPage() {
               </button>
             </div>
             {couponError ? (
-              <p id="couponCode-error" role="alert" className="text-sm text-deep-orchid">
+              <p id="couponCode-error" role="alert" className="text-sm text-danger">
                 {couponError}
               </p>
             ) : null}
@@ -486,7 +486,7 @@ export default function CheckoutPage() {
             </span>
           </label>
           {fieldErrors.consent ? (
-            <p role="alert" className="pl-7 text-sm text-deep-orchid">
+            <p role="alert" className="pl-7 text-sm text-danger">
               {fieldErrors.consent}
             </p>
           ) : null}
@@ -525,7 +525,7 @@ export default function CheckoutPage() {
         </dl>
 
         {submitError ? (
-          <p role="alert" aria-live="assertive" className="rounded-md border border-deep-orchid/30 bg-petal px-4 py-3 text-sm text-midnight">
+          <p role="alert" aria-live="assertive" className="rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
             {submitError}
           </p>
         ) : null}

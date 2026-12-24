@@ -17,7 +17,7 @@ export function Field({
         className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
       />
       {error ? (
-        <span className="text-xs text-deep-orchid" role="alert">
+        <span className="text-xs text-danger" role="alert">
           {error}
         </span>
       ) : null}
@@ -111,7 +111,7 @@ export function CaptchaField({
         className="min-h-[44px] rounded-lg border border-midnight/15 bg-white px-4 py-3 text-base tracking-[0.3em] text-midnight outline-none transition focus-visible:border-deep-orchid focus-visible:ring-2 focus-visible:ring-deep-orchid/40 disabled:cursor-not-allowed disabled:opacity-50"
       />
       {error ? (
-        <span className="text-xs text-deep-orchid" role="alert">
+        <span className="text-xs text-danger" role="alert">
           {error}
         </span>
       ) : null}
@@ -121,10 +121,7 @@ export function CaptchaField({
 
 export function ErrorBanner({ message }: { message: string }) {
   return (
-    <p
-      role="alert"
-      className="rounded-lg border border-deep-orchid/30 bg-deep-orchid/10 px-4 py-3 text-sm text-deep-orchid"
-    >
+    <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
       {message}
     </p>
   );

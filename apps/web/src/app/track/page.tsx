@@ -172,7 +172,7 @@ export default function TrackOrderPage() {
         <p
           role="alert"
           aria-live="assertive"
-          className="rounded-md border border-deep-orchid/30 bg-petal px-4 py-3 text-sm text-midnight"
+          className="rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
         >
           {formError}
         </p>

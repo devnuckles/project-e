@@ -17,6 +17,16 @@ export default {
         "wholesale-ink": "#12091F",
         "eid-plum": "#3B0B52",
         "eid-gold": "#F5C04A",
+        // docs/design-system.md "Colours" — the brand guide never defined
+        // status colours, so destructive actions used deep-orchid (the same
+        // colour as a normal primary button). These three are the only
+        // additions this preset makes beyond the brand kit's own palette.
+        success: "#047857",
+        "success-foreground": "#FFFFFF",
+        warning: "#F5C04A",
+        "warning-foreground": "#1E0B36",
+        danger: "#DC2626",
+        "danger-foreground": "#FFFFFF",
       },
       fontFamily: {
         heading: ["var(--font-jost)", "sans-serif"],
