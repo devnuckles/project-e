@@ -750,6 +750,28 @@ export function reorderAdminBanners(accessToken: string, orderedBannerIds: strin
   return patch<void>("/admin/content/banners/order", { orderedBannerIds }, authHeader(accessToken));
 }
 
+// --- Home layout (specs/home-layout.md) — Owner/Manager/Content editor,
+// same role gate as banners. `sections` is the whole ordered list every
+// time: PUT is a full replace, not a per-key patch.
+export type HomeLayoutSection = {
+  key: string;
+  enabled: boolean;
+};
+
+export type HomeLayout = {
+  sections: HomeLayoutSection[];
+  updatedAt: string | null;
+  updatedBy: string | null;
+};
+
+export function getAdminHomeLayout(accessToken: string): Promise<HomeLayout> {
+  return get<HomeLayout>("/admin/content/home-layout", authHeader(accessToken));
+}
+
+export function updateAdminHomeLayout(accessToken: string, sections: HomeLayoutSection[]): Promise<HomeLayout> {
+  return put<HomeLayout>("/admin/content/home-layout", { sections }, authHeader(accessToken));
+}
+
 export function setCourierDistrictDefault(
   accessToken: string,
   district: string,

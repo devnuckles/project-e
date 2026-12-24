@@ -92,6 +92,9 @@ const CONTEXT_ERROR_COPY: Record<string, Record<string, string>> = {
   banners: {
     NOT_FOUND: "That banner couldn't be found — it may have been removed already.",
   },
+  homeLayout: {
+    VALIDATION: "Every home section must appear exactly once — reload and try again.",
+  },
   blocklist: {
     CONFLICT: "That phone number is already blocklisted.",
     NOT_FOUND: "That phone number isn't blocklisted — it may have already been removed.",

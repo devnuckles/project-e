@@ -1,6 +1,8 @@
 import type { AuditLogEntry, AuditLogRepository } from "../../../shared/domain/audit-log.entity";
 import { Banner, type BannerProps } from "../../domain/banner.entity";
 import type { BannerRepository } from "../../domain/ports/banner.repository";
+import type { HomeLayoutProps, HomeLayoutSection } from "../../domain/home-layout.entity";
+import type { HomeLayoutRepository } from "../../domain/ports/home-layout.repository";
 
 /** In-memory fake — same pattern as Catalog's testing/fakes.ts. */
 export class FakeBannerRepository implements BannerRepository {
@@ -49,6 +51,19 @@ export class FakeAuditLogRepository implements AuditLogRepository {
 
   async record(entry: AuditLogEntry): Promise<void> {
     this.entries.push(entry);
+  }
+}
+
+export class FakeHomeLayoutRepository implements HomeLayoutRepository {
+  private row: HomeLayoutProps | null = null;
+
+  async get(): Promise<HomeLayoutProps | null> {
+    return this.row;
+  }
+
+  async replace(sections: readonly HomeLayoutSection[], updatedBy: string | null): Promise<HomeLayoutProps> {
+    this.row = { sections, updatedAt: new Date("2026-01-01T00:00:00Z"), updatedBy };
+    return this.row;
   }
 }
 

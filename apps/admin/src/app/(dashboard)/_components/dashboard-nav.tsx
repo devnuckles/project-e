@@ -16,6 +16,7 @@ const LINKS = [
   { href: "/customers/blocklist", label: "Blocklist" },
   { href: "/products", label: "Products" },
   { href: "/banners", label: "Banners" },
+  { href: "/content/home-layout", label: "Home layout" },
   { href: "/reports/sales", label: "Reports" },
   { href: "/staff", label: "Staff" },
   { href: "/settings/store", label: "Store & legal" },
