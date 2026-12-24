@@ -34,7 +34,9 @@ queens-export/
 
 ## Run it locally
 
-Needs Bun, and Postgres + Redis reachable at the addresses in `apps/api/.env.example`.
+**Quick way (Windows + Docker in WSL):** `.\dev.ps1` from the repo root. It starts Postgres and the API in Docker, creates the `.env.local` files, and opens the storefront (http://localhost:3000) and admin (http://localhost:3100) with live reload. Use `-Seed` to load demo data and `-RebuildApi` after API changes. The local owner logs in with `owner@queensexport.local` / `DevOwner#2026Local` and no 2FA code. It needs `apps/api/.env` (copy `.env.example` and fill in the secrets).
+
+**Manual way.** Needs Bun, and Postgres + Redis reachable at the addresses in `apps/api/.env.example`.
 
 1. **Install deps** — `bun install` at the repo root (installs all three apps + packages via the Bun workspace).
 2. **Database and cache** — point Postgres/Redis at `localhost:5432`/`localhost:6379`, or run throwaway containers:
@@ -57,4 +59,4 @@ Needs Bun, and Postgres + Redis reachable at the addresses in `apps/api/.env.exa
 
 ## Brand quick reference
 
-Colours (`brand/brand-kit/08-brand-guidelines/colors.json`): Midnight `#1E0B36`, Deep orchid `#D61A7F`, Orchid pink `#FF4FA3` (dark backgrounds only), Violet `#7C3AED`, Petal `#FFF1F7`. Fonts: Jost (headings), Cormorant Garamond Italic (editorial accents), Hind Siliguri (Bangla), Inter (body, not in the kit — load from Google Fonts). Full rules in `brand/README-BRAND-GUIDE.md` and `.claude/skills/queens-export-dev/SKILL.md`.
+Colours (`brand/brand-kit/08-brand-guidelines/colors.json`): Midnight `#1E0B36`, Deep orchid `#D61A7F`, Orchid pink `#FF4FA3` (dark backgrounds only), Violet `#7C3AED`, Petal `#FFF1F7`. Fonts: Plus Jakarta Sans (headings/UI), Inter (body), Hind Siliguri (Bangla), all via `next/font`. UI uses semantic theme tokens; see `docs/design-system.md`. Full rules in `brand/README-BRAND-GUIDE.md` and `.claude/skills/queens-export-dev/SKILL.md`.
