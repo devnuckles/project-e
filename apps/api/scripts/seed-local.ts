@@ -1,12 +1,9 @@
 import "reflect-metadata";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { authenticator } from "otplib";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "../src/app.module";
 import { CreateStaffAccount } from "../src/modules/identity/application/create-staff-account";
-import { EnrollTotp } from "../src/modules/identity/application/enroll-totp";
-import { ConfirmTotpEnrollment } from "../src/modules/identity/application/confirm-totp-enrollment";
 import { IDENTITY_TOKENS } from "../src/modules/identity/identity.tokens";
 import type { StaffAccountRepository } from "../src/modules/identity/domain/ports/staff-account.repository";
 import { ListCategories } from "../src/modules/catalog/application/list-categories";
@@ -50,14 +47,9 @@ import type { BannerRepository } from "../src/modules/content/domain/ports/banne
  * real):
  *   Owner email:    owner@queensexport.local
  *   Owner password: DevOwner#2026Local
- *   Owner TOTP:     generated fresh on every run by the real EnrollTotp
- *                   use-case (otplib can't accept a caller-supplied
- *                   secret), then captured here and written to
- *                   apps/api/.seed-output.json (gitignored) as
- *                   `ownerTotpSecret` — a Playwright test should read that
- *                   file and call otplib's `authenticator.generate(secret)`
- *                   to compute a valid 6-digit code at run time instead of
- *                   hardcoding one. See docs/local-dev-seed.md.
+ *   Owner TOTP:     disabled. Every run clears any existing enrollment so
+ *                   local login is email + password only; per-role 2FA flags
+ *                   default off. Enroll from admin Settings to test 2FA.
  *   Product:        slug "seed-navy-wide-leg-jeans", variant size M,
  *                    price 1500.00 BDT (150000 poisha), 20 in stock.
  *   Delivery zone:   Dhaka / Dhanmondi, fixed charge 60.00 BDT, COD enabled.
@@ -420,20 +412,10 @@ async function main(): Promise<void> {
       console.log(`Reusing existing owner staff account ${owner.id}`);
     }
 
-    // otplib generates the secret internally (no injection point), so every
-    // run re-enrolls to capture a fresh, known-good secret rather than
-    // trying to guess/reuse one from a previous run.
-    const { otpauthUri } = await app.get(EnrollTotp).execute({
-      staffAccountId: owner.id,
-      accountLabel: OWNER_EMAIL,
-    });
-    const totpSecret = new URL(otpauthUri).searchParams.get("secret");
-    if (!totpSecret) {
-      throw new Error("EnrollTotp did not return a secret in its otpauth URI.");
+    if (owner.totpEnabled || owner.totpSecretEncrypted) {
+      await staffAccounts.resetTotp(owner.id);
+      console.log("Owner TOTP cleared: local login is email + password only.");
     }
-    const code = authenticator.generate(totpSecret);
-    await app.get(ConfirmTotpEnrollment).execute({ staffAccountId: owner.id, code });
-    console.log(`Owner TOTP enrolled and confirmed (secret captured for the test runner).`);
 
     // ---- 2. Published product with a purchasable variant ----
     const products = app.get<ProductRepository>(CATALOG_TOKENS.ProductRepository);
@@ -646,7 +628,6 @@ async function main(): Promise<void> {
         {
           ownerEmail: OWNER_EMAIL,
           ownerPassword: OWNER_PASSWORD,
-          ownerTotpSecret: totpSecret,
           productSlug: PRODUCT_SLUG,
           variantSku: VARIANT_SKU,
           couponCode: COUPON_CODE,

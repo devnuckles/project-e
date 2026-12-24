@@ -45,7 +45,8 @@ services:
     environment:
       PORT: "4000"
       DATABASE_URL: postgresql://qe_dev:dev_local_only_password@postgres:5432/queens_export_dev
-      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001
+      # 3000/3001: the web/admin containers; 3100: `bun run dev` in apps/admin.
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost:3100
       JWT_ACCESS_SECRET: dev-local-only-jwt-access-secret-32-chars-minimum
       TOTP_SECRET_ENCRYPTION_KEY: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
       OTP_CODE_HASH_SECRET: dev-local-only-otp-hash-secret

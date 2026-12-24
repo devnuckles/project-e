@@ -29,7 +29,7 @@ const PRODUCT_VARIANT_ID_LOOKUP_PATH = "/catalog/products/seed-navy-wide-leg-jea
 interface SeedOutput {
   readonly ownerEmail: string;
   readonly ownerPassword: string;
-  readonly ownerTotpSecret: string;
+  readonly ownerTotpSecret?: string;
   readonly deliveryDistrict: string;
   readonly deliveryThana: string;
 }
@@ -74,9 +74,11 @@ test("owner signs in and confirms a pending order", async ({ page, request }) =>
   await page.getByLabel("Password").fill(seed.ownerPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  const code = authenticator.generate(seed.ownerTotpSecret);
-  await page.getByLabel("Authentication code").fill(code);
-  await page.getByRole("button", { name: "Verify" }).click();
+  // The local seed leaves TOTP disabled; only an older seed output has a secret.
+  if (seed.ownerTotpSecret) {
+    await page.getByLabel("Authentication code").fill(authenticator.generate(seed.ownerTotpSecret));
+    await page.getByRole("button", { name: "Verify" }).click();
+  }
 
   // Signed in -> dashboard home, protected by the (dashboard) layout.
   await expect(page).toHaveURL("http://localhost:3001/");
